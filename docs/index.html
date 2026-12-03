@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>LaTeX Studio</title>
+  <meta name="description" content="Éditeur LaTeX local, gratuit et open source : aperçu PDF en direct, snippets et assistant IA avec ta propre clé OpenAI.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f1e1b'/%3E%3Crect x='8' y='9' width='16' height='3.4' rx='1.7' fill='%236b6a65'/%3E%3Crect x='8' y='14.3' width='16' height='3.4' rx='1.7' fill='%23aaa9a4'/%3E%3Crect x='8' y='19.6' width='10' height='3.4' rx='1.7' fill='%23f0efec'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f7f6f3; --surface: #fdfdfc; --surface-2: #f3f2ee;
+      --border: rgba(40,30,10,.09); --border-strong: rgba(40,30,10,.16);
+      --text: #1c1b19; --text-2: #5d5b55; --text-3: #98958c;
+      --shadow: 0 1px 0 rgba(40,30,10,.04), 0 6px 20px rgba(40,30,10,.05);
+      --shadow-lg: 0 24px 60px rgba(20,15,5,.18);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #191817; --surface: #201f1d; --surface-2: #262523;
+        --border: rgba(255,250,240,.08); --border-strong: rgba(255,250,240,.15);
+        --text: #f0efec; --text-2: #b3b1a9; --text-3: #75736c;
+        --shadow: 0 1px 0 rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+        --shadow-lg: 0 24px 60px rgba(0,0,0,.6);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+    .logo { width: 26px; height: 26px; position: relative; border: 2px solid var(--text); border-radius: 7px; }
+    .logo i { position: absolute; left: 5px; height: 3px; border-radius: 2px; background: var(--text); }
+    .logo i:nth-child(1) { top: 5px; right: 5px; opacity: .35; }
+    .logo i:nth-child(2) { top: 10px; right: 5px; opacity: .65; }
+    .logo i:nth-child(3) { top: 15px; right: 9px; }
+    .brand b { font-size: 17px; font-weight: 600; letter-spacing: -0.03em; }
+    header nav { display: flex; gap: 20px; font-size: 14px; color: var(--text-2); }
+    header nav a { text-decoration: none; }
+    header nav a:hover { color: var(--text); }
+
+    .hero { text-align: center; padding: 72px 0 40px; }
+    .eyebrow { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .09em; color: var(--text-3); }
+    h1 {
+      font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
+      font-size: clamp(36px, 6vw, 60px); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em;
+      margin: 14px auto 16px; max-width: 760px;
+    }
+    .lead { font-size: 18px; color: var(--text-2); max-width: 600px; margin: 0 auto; }
+    .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 18px; border-radius: 12px;
+      font-size: 15px; font-weight: 500; text-decoration: none;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      transition: opacity .15s, background .15s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn.primary:hover { opacity: .88; background: var(--text); }
+    .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .meta { margin-top: 12px; font-size: 13px; color: var(--text-3); }
+    .meta a { color: var(--text-2); }
+
+    .shot { margin: 28px auto 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow-lg); background: var(--surface); }
+    .shot img { display: block; width: 100%; height: auto; }
+
+    section { padding: 72px 0 0; }
+    .title { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; margin-bottom: 18px; }
+    .title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .card .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; margin-bottom: 12px; }
+    .card .ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .card h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .card p { font-size: 13.5px; color: var(--text-2); margin-top: 3px; }
+
+    ol.steps { list-style: none; counter-reset: s; display: grid; gap: 14px; }
+    ol.steps li { counter-increment: s; display: flex; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; }
+    ol.steps li::before { content: counter(s); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+    ol.steps h3 { font-size: 15px; font-weight: 600; }
+    ol.steps p { font-size: 13.5px; color: var(--text-2); margin-top: 2px; }
+    code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
+
+    footer { margin: 80px 0 40px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    @media (max-width: 600px) {
+      header nav a:not(.gh) { display: none; }
+      .hero { padding-top: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./"><span class="logo"><i></i><i></i><i></i></span><b>latex studio</b></a>
+      <nav>
+        <a href="#fonctions">Fonctions</a>
+        <a href="#installer">Installer</a>
+        <a class="gh" href="https://github.com/ruxdl/latex-studio">GitHub</a>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <div class="eyebrow">Gratuit · open source · macOS, Windows, Linux</div>
+      <h1>Écris du LaTeX.<br>Vois le PDF en direct.</h1>
+      <p class="lead">Un éditeur calme qui tourne sur ton ordinateur, avec des snippets en glisser-déposer et un assistant IA branché sur ta propre clé OpenAI.</p>
+      <div class="cta">
+        <a class="btn primary" id="dl" href="https://github.com/ruxdl/latex-studio/releases/latest">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="dl-label">Télécharger</span>
+        </a>
+        <a class="btn" href="https://github.com/ruxdl/latex-studio">
+          <svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          Code source
+        </a>
+      </div>
+      <p class="meta"><span id="dl-version"></span>Autres systèmes : <a href="https://github.com/ruxdl/latex-studio/releases/latest">toutes les versions</a></p>
+      <div class="shot"><img src="screenshot.png" alt="LaTeX Studio : barre latérale, éditeur et aperçu PDF" width="2000" height="1210"></div>
+    </div>
+
+    <section id="fonctions">
+      <div class="title">Fonctions</div>
+      <div class="grid">
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Aperçu en direct</h3><p>Le PDF se recompile tout seul pendant que tu écris. Clique sur une erreur pour aller à la ligne.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></div><h3>Snippets et modèles</h3><p>Tableaux, figures, équations, CV, rapports : configure puis glisse-dépose.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></div><h3>Assistant IA</h3><p>« Corrige », « traduis », « fais un tableau » : <code>⌘K</code>, tu valides, c’est inséré.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Tout reste chez toi</h3><p>Pas de compte, pas de cloud. Ta clé OpenAI ne quitte ton ordinateur que pour aller chez OpenAI.</p></div>
+      </div>
+    </section>
+
+    <section id="installer">
+      <div class="title">Installer en 3 minutes</div>
+      <ol class="steps">
+        <li><div><h3>Télécharge et ouvre l’app</h3><p>Sur Mac, au premier lancement, fais un clic droit sur l’app puis « Ouvrir » (elle n’est pas signée par Apple).</p></div></li>
+        <li><div><h3>Installe LaTeX si besoin</h3><p><a href="https://www.tug.org/mactex/">MacTeX</a> ou <code>brew install --cask basictex</code> sur Mac, <a href="https://miktex.org/download">MiKTeX</a> sur Windows. L’app vérifie tout de suite si c’est bon.</p></div></li>
+        <li><div><h3>Connecte ta clé OpenAI (facultatif)</h3><p>Crée une clé sur <a href="https://platform.openai.com/api-keys">platform.openai.com</a> et colle-la dans la fenêtre de bienvenue. Tu ne paies que ce que tu consommes.</p></div></li>
+      </ol>
+    </section>
+
+    <footer>
+      <span>LaTeX Studio · licence MIT</span>
+      <a href="https://github.com/ruxdl/latex-studio">github.com/ruxdl/latex-studio</a>
+    </footer>
+  </div>
+
+  <script>
+    // Choisit automatiquement le bon fichier dans la dernière release
+    (async () => {
+      const ua = navigator.userAgent;
+      const os = /Windows/.test(ua) ? 'win' : /Mac/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : null;
+      if (!os) return;
+      const labels = { win: 'Télécharger pour Windows', mac: 'Télécharger pour macOS', linux: 'Télécharger pour Linux' };
+      document.getElementById('dl-label').textContent = labels[os];
+      try {
+        const res = await fetch('https://api.github.com/repos/ruxdl/latex-studio/releases/latest');
+        if (!res.ok) return;
+        const rel = await res.json();
+        const assets = rel.assets || [];
+        let pick;
+        if (os === 'mac') {
+          let arm = true;
+          try {
+            const data = await navigator.userAgentData?.getHighEntropyValues?.(['architecture']);
+            if (data && data.architecture === 'x86') arm = false;
+          } catch {}
+          pick = assets.find((a) => a.name.endsWith('.dmg') && a.name.includes(arm ? 'arm64' : 'x64'))
+              || assets.find((a) => a.name.endsWith('.dmg'));
+        } else if (os === 'win') {
+          pick = assets.find((a) => a.name.endsWith('.exe'));
+        } else {
+          pick = assets.find((a) => a.name.endsWith('.AppImage'));
+        }
+        if (pick) document.getElementById('dl').href = pick.browser_download_url;
+        if (rel.tag_name) document.getElementById('dl-version').textContent = `Version ${rel.tag_name} · `;
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

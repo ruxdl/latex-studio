@@ -1,0 +1,114 @@
+{
+  "name": "latex-studio",
+  "version": "2.0.0",
+  "description": "Éditeur LaTeX local avec aperçu PDF en direct, snippets et assistant IA (ta propre clé OpenAI).",
+  "main": "electron-main.js",
+  "scripts": {
+    "dev": "concurrently -k -n server,vite \"node --watch server.js\" \"vite --port 5173\"",
+    "build": "vite build",
+    "start": "vite build && node server.js",
+    "app": "vite build && electron .",
+    "dist": "vite build && electron-builder",
+    "dist:mac": "vite build && electron-builder --mac",
+    "dist:win": "vite build && electron-builder --win",
+    "dist:linux": "vite build && electron-builder --linux"
+  },
+  "build": {
+    "appId": "com.rr.latexstudio",
+    "productName": "LaTeX Studio",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "server.js",
+      "electron-main.js",
+      "package.json",
+      "public/**/*",
+      "node_modules/**/*",
+      "!**/.env*",
+      "!**/settings.json",
+      "!**/session_secret.txt"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "LaTeX Studio"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Office",
+      "target": [
+        "AppImage"
+      ]
+    },
+    "artifactName": "LaTeX-Studio-${version}-${os}-${arch}.${ext}",
+    "publish": null
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0",
+    "cookie": "^1.1.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.3.1",
+    "express": "^4.21.0",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.18.6",
+    "@codemirror/commands": "^6.8.1",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/legacy-modes": "^6.5.1",
+    "@codemirror/search": "^6.5.10",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.8",
+    "@lezer/highlight": "^1.2.1",
+    "concurrently": "^9.1.0",
+    "electron": "^41.5.0",
+    "electron-builder": "^26.15.3",
+    "socket.io-client": "^4.7.5",
+    "vite": "^6.3.3"
+  },
+  "productName": "LaTeX Studio",
+  "author": "ruxdl",
+  "license": "MIT",
+  "homepage": "https://github.com/ruxdl/latex-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ruxdl/latex-studio.git"
+  }
+}

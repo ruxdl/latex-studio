@@ -1,0 +1,179 @@
+<p align="center">
+  <img src="build/icon.png" width="96" alt="">
+</p>
+
+<h1 align="center">LaTeX Studio</h1>
+
+<p align="center">
+  Un éditeur LaTeX calme et local : tu écris à gauche, le PDF se met à jour à droite.<br>
+  Snippets en glisser-déposer, modèles prêts à l’emploi et un assistant IA qui utilise <b>ta propre clé OpenAI</b>.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ruxdl/latex-studio/releases/latest"><b>Télécharger</b></a> ·
+  <a href="#premier-lancement">Premier lancement</a> ·
+  <a href="#connecter-chatgpt-openai">Connecter ChatGPT</a> ·
+  <a href="#lancer-depuis-le-code">Développement</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="Capture d’écran de LaTeX Studio" width="900">
+</p>
+
+---
+
+## Fonctionnalités
+
+- **Aperçu PDF en direct** : recompilation automatique deux secondes après ta dernière frappe, ou tout de suite avec <kbd>⌘</kbd><kbd>↵</kbd>.
+- **Bibliothèque de snippets** : tableaux, figures, équations, listes, code… à configurer puis glisser dans l’éditeur.
+- **Modèles** : rapport scientifique, article, lettre, CV, calendrier.
+- **Images et bibliographie** : ajoute des images au projet, crée et édite tes fichiers `.bib` (BibTeX et Biber détectés automatiquement).
+- **Assistant IA** (<kbd>⌘</kbd><kbd>K</kbd>) : corrige, reformule, traduit ou génère du LaTeX à partir d’une phrase. Il modifie la sélection ou insère au curseur, et tu valides avant que quoi que ce soit change.
+- **Erreurs lisibles** : clique sur une erreur pour aller à la ligne concernée.
+- **Clair / sombre** : suit le thème de ton système.
+- **100 % local** : pas de compte, pas de serveur distant. Tes documents restent sur ton disque.
+
+## Télécharger
+
+Va sur la page **[Releases](https://github.com/ruxdl/latex-studio/releases/latest)** et prends le fichier qui correspond à ton système :
+
+| Système | Fichier |
+| --- | --- |
+| macOS (Apple Silicon M1–M4) | `LaTeX-Studio-x.y.z-mac-arm64.dmg` |
+| macOS (Intel) | `LaTeX-Studio-x.y.z-mac-x64.dmg` |
+| Windows 10/11 | `LaTeX-Studio-x.y.z-win-x64.exe` |
+| Linux | `LaTeX-Studio-x.y.z-linux-x86_64.AppImage` |
+
+## Premier lancement
+
+Au premier démarrage, une petite fenêtre de bienvenue te guide en trois étapes : vérifier LaTeX, connecter ta clé OpenAI (facultatif) et découvrir les raccourcis. Tu peux la rouvrir quand tu veux via **Aide & bienvenue**, en bas de la barre latérale.
+
+### macOS : « l’app ne peut pas être ouverte »
+
+L’app n’est pas signée par Apple (ça coûte 99 $/an). La première fois :
+
+1. Fais un **clic droit** sur *LaTeX Studio* dans Applications, puis **Ouvrir**.
+2. Confirme avec **Ouvrir**.
+
+Si macOS refuse toujours, va dans *Réglages Système → Confidentialité et sécurité* et clique sur **Ouvrir quand même**. En dernier recours, dans le Terminal :
+
+```bash
+xattr -cr "/Applications/LaTeX Studio.app"
+```
+
+### Windows : « Windows a protégé votre ordinateur »
+
+Clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+
+### Installer LaTeX
+
+LaTeX Studio utilise la distribution LaTeX de ton ordinateur pour fabriquer le PDF. Si elle manque, la fenêtre de bienvenue te le signale.
+
+- **macOS** : [MacTeX](https://www.tug.org/mactex/) (complet), ou plus léger avec Homebrew :
+  ```bash
+  brew install --cask basictex
+  ```
+- **Windows** : [MiKTeX](https://miktex.org/download), en cochant l’installation automatique des paquets manquants.
+- **Linux** :
+  ```bash
+  sudo apt install texlive-latex-extra texlive-lang-french biber
+  ```
+
+Clique ensuite sur **Vérifier à nouveau** dans l’app, sans avoir besoin de la redémarrer.
+
+## Connecter ChatGPT (OpenAI)
+
+L’assistant IA passe par **ton** compte OpenAI. Tu ne paies que ce que tu utilises : avec le modèle par défaut (`gpt-4o-mini`), corriger ou générer un paragraphe coûte une fraction de centime.
+
+1. Connecte-toi sur [platform.openai.com](https://platform.openai.com/).
+   > ⚠️ C’est différent de l’abonnement ChatGPT Plus : l’API se paie à part, à l’usage.
+2. Ajoute un peu de crédit dans [Billing](https://platform.openai.com/settings/organization/billing/overview) (5 $ suffisent largement pour commencer).
+3. Crée une clé dans [API keys](https://platform.openai.com/api-keys) (elle commence par `sk-`).
+4. Dans LaTeX Studio, ouvre **Réglages → Assistant IA**, colle la clé et clique sur **Enregistrer**. L’app vérifie la clé auprès d’OpenAI avant de l’enregistrer.
+
+Tu peux aussi changer de modèle (`gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4.1`…) dans les réglages.
+
+### Où va ma clé ?
+
+- Elle est enregistrée **uniquement sur ton ordinateur**, dans le dossier de données de l’app (fichier `settings.json`, lisible par ton seul compte utilisateur) :
+  - macOS : `~/Library/Application Support/LaTeX Studio/data/`
+  - Windows : `%APPDATA%\LaTeX Studio\data\`
+  - Linux : `~/.config/LaTeX Studio/data/`
+- Elle n’est envoyée qu’à `api.openai.com`. L’interface ne la reçoit jamais : les appels passent par le petit serveur local de l’app.
+- Pour la retirer : **Réglages → Supprimer la clé de cet ordinateur**.
+
+## Raccourcis
+
+| Action | macOS | Windows / Linux |
+| --- | --- | --- |
+| Compiler maintenant | <kbd>⌘</kbd> <kbd>↵</kbd> | <kbd>Ctrl</kbd> <kbd>↵</kbd> |
+| Assistant IA | <kbd>⌘</kbd> <kbd>K</kbd> | <kbd>Ctrl</kbd> <kbd>K</kbd> |
+| Barre latérale | <kbd>⌘</kbd> <kbd>B</kbd> | <kbd>Ctrl</kbd> <kbd>B</kbd> |
+| Rechercher | <kbd>⌘</kbd> <kbd>F</kbd> | <kbd>Ctrl</kbd> <kbd>F</kbd> |
+
+## Lancer depuis le code
+
+Prérequis : [Node.js](https://nodejs.org/) 20 ou plus récent, et une distribution LaTeX.
+
+```bash
+git clone https://github.com/ruxdl/latex-studio.git
+cd latex-studio
+npm install
+```
+
+| Commande | Effet |
+| --- | --- |
+| `npm run dev` | Mode développement avec rechargement à chaud sur http://localhost:5173 |
+| `npm start` | Construit l’interface puis ouvre la version web sur http://localhost:3456 |
+| `npm run app` | Lance l’app de bureau (Electron) |
+| `npm run dist` | Fabrique l’installeur pour ton système dans `dist/` |
+
+En mode développement, les documents sont stockés dans `projects/` et la clé dans `settings.json`, à la racine du projet. Les deux sont ignorés par git.
+
+### Publier une nouvelle version
+
+Le workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) construit l’app pour macOS, Windows et Linux, puis crée la Release GitHub à chaque tag :
+
+```bash
+npm version patch
+git push --follow-tags
+```
+
+### Options avancées (facultatives)
+
+Copie `.env.example` en `.env.local` pour :
+
+- définir une clé OpenAI par défaut (`OPENAI_API_KEY`) ;
+- activer la **synchro cloud Supabase** (`SUPABASE_URL`, `SUPABASE_KEY`, voir [SUPABASE_QUICK_START.md](SUPABASE_QUICK_START.md) et [SQL_SETUP.sql](SQL_SETUP.sql)) ;
+- protéger la version web par mot de passe (`APP_PASSWORD`).
+
+## Architecture
+
+```
+electron-main.js      Fenêtre de bureau, démarre le serveur local
+server.js             Express + Socket.io : projets, images, .bib, compilation pdflatex, proxy OpenAI
+src/
+├── index.html        Interface (barre latérale, éditeur, aperçu PDF)
+├── css/style.css     Design system (tokens clair/sombre)
+└── js/
+    ├── app.js        Éditeur CodeMirror 6, projets, images, bibliographie
+    ├── onboarding.js Fenêtre de bienvenue + réglages (clé OpenAI, LaTeX)
+    ├── ai-assist.js  Assistant IA
+    ├── library.js    Snippets + glisser-déposer
+    ├── snippets.json Définition des snippets
+    └── templates.js  Modèles de documents
+```
+
+### Ajouter un snippet
+
+Ajoute un objet dans la bonne catégorie de `src/js/snippets.json`, puis son générateur de code dans `generateSnippetCode()` (`src/js/library.js`).
+
+## Sécurité
+
+- Le serveur n’écoute que sur `127.0.0.1` (jamais sur le réseau).
+- Les requêtes venant d’autres sites ouverts dans ton navigateur sont refusées, pour qu’une page web ne puisse pas utiliser ta clé.
+- Les noms de fichiers sont filtrés pour empêcher de sortir du dossier du projet.
+
+## Licence
+
+[MIT](LICENSE) : fais-en ce que tu veux.

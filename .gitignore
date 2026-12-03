@@ -1,0 +1,24 @@
+# Dépendances et builds
+node_modules/
+public/
+dist/
+release/
+
+# Données locales (documents, PDF compilés, réglages, clés)
+projects/
+tmp/
+data/
+settings.json
+session_secret.txt
+debug_log.txt
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Fichiers perso / système
+Template Documents.txt
+.DS_Store
+*.log
+node_modules.nosync/

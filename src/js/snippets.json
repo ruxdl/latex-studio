@@ -1,0 +1,500 @@
+[
+  {
+    "category": "tables",
+    "icon": "📊",
+    "name": "Tableaux",
+    "items": [
+      {
+        "id": "table-simple",
+        "name": "Tableau simple",
+        "description": "Tableau avec bordures classiques",
+        "requires": [],
+        "config": [
+          { "key": "rows", "label": "Lignes", "type": "number", "default": 3, "min": 1, "max": 20 },
+          { "key": "cols", "label": "Colonnes", "type": "number", "default": 3, "min": 1, "max": 10 },
+          { "key": "caption", "label": "Légende", "type": "text", "default": "Mon tableau" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "tab:montableau" }
+        ]
+      },
+      {
+        "id": "table-colored",
+        "name": "Tableau coloré",
+        "description": "Avec en-tête coloré et alternance de lignes",
+        "requires": ["xcolor", "colortbl"],
+        "config": [
+          { "key": "rows", "label": "Lignes de données", "type": "number", "default": 4, "min": 1, "max": 20 },
+          { "key": "cols", "label": "Colonnes", "type": "number", "default": 3, "min": 2, "max": 10 },
+          { "key": "headerColor", "label": "Couleur en-tête", "type": "color", "default": "#2d4a7a" },
+          { "key": "altColor", "label": "Couleur alternée", "type": "color", "default": "#e8f0fe" },
+          { "key": "caption", "label": "Légende", "type": "text", "default": "Mon tableau coloré" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "tab:colore" }
+        ]
+      },
+      {
+        "id": "table-booktabs",
+        "name": "Tableau scientifique",
+        "description": "Style booktabs — propre et professionnel",
+        "requires": ["booktabs"],
+        "config": [
+          { "key": "rows", "label": "Lignes de données", "type": "number", "default": 3, "min": 1, "max": 20 },
+          { "key": "cols", "label": "Colonnes", "type": "number", "default": 4, "min": 2, "max": 10 },
+          { "key": "caption", "label": "Légende", "type": "text", "default": "Résultats expérimentaux" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "tab:resultats" }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "equations",
+    "icon": "📐",
+    "name": "Équations",
+    "items": [
+      {
+        "id": "eq-simple",
+        "name": "Équation simple",
+        "description": "Équation numérotée ou non",
+        "requires": ["amsmath"],
+        "config": [
+          { "key": "numbered", "label": "Numérotée", "type": "select", "options": ["Oui", "Non"], "default": "Oui" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "eq:equation1" }
+        ]
+      },
+      {
+        "id": "eq-fraction",
+        "name": "Fraction",
+        "description": "Fraction avec numérateur et dénominateur",
+        "requires": [],
+        "config": [
+          { "key": "numerator", "label": "Numérateur", "type": "text", "default": "a + b" },
+          { "key": "denominator", "label": "Dénominateur", "type": "text", "default": "c + d" }
+        ]
+      },
+      {
+        "id": "eq-matrix",
+        "name": "Matrice",
+        "description": "Matrice configurable",
+        "requires": ["amsmath"],
+        "config": [
+          { "key": "rows", "label": "Lignes", "type": "number", "default": 3, "min": 1, "max": 10 },
+          { "key": "cols", "label": "Colonnes", "type": "number", "default": 3, "min": 1, "max": 10 },
+          { "key": "delimiter", "label": "Délimiteur", "type": "select", "options": ["Parenthèses ()", "Crochets []", "Accolades {}", "Barres ||", "Aucun"], "default": "Parenthèses ()" }
+        ]
+      },
+      {
+        "id": "eq-system",
+        "name": "Système d'équations",
+        "description": "Plusieurs équations alignées",
+        "requires": ["amsmath"],
+        "config": [
+          { "key": "count", "label": "Nombre d'équations", "type": "number", "default": 3, "min": 2, "max": 8 },
+          { "key": "numbered", "label": "Numéroté", "type": "select", "options": ["Oui", "Non"], "default": "Non" }
+        ]
+      },
+      {
+        "id": "eq-integral",
+        "name": "Intégrale",
+        "description": "Intégrale définie ou indéfinie",
+        "requires": ["amsmath"],
+        "config": [
+          { "key": "type", "label": "Type", "type": "select", "options": ["Définie", "Indéfinie", "Double", "Triple"], "default": "Définie" },
+          { "key": "lower", "label": "Borne inf.", "type": "text", "default": "0" },
+          { "key": "upper", "label": "Borne sup.", "type": "text", "default": "\\infty" },
+          { "key": "integrand", "label": "Intégrande", "type": "text", "default": "f(x)" },
+          { "key": "variable", "label": "Variable", "type": "text", "default": "x" }
+        ]
+      },
+      {
+        "id": "eq-sum",
+        "name": "Somme / Produit",
+        "description": "Sigma ou Pi avec bornes",
+        "requires": ["amsmath"],
+        "config": [
+          { "key": "type", "label": "Type", "type": "select", "options": ["Somme (Σ)", "Produit (Π)"], "default": "Somme (Σ)" },
+          { "key": "lower", "label": "Borne inf.", "type": "text", "default": "i=1" },
+          { "key": "upper", "label": "Borne sup.", "type": "text", "default": "n" },
+          { "key": "expression", "label": "Expression", "type": "text", "default": "a_i" }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "figures",
+    "icon": "🖼️",
+    "name": "Figures",
+    "items": [
+      {
+        "id": "fig-simple",
+        "name": "Figure simple",
+        "description": "Image avec légende et label",
+        "requires": ["graphicx"],
+        "config": [
+          { "key": "path", "label": "Chemin de l'image", "type": "text", "default": "image.png" },
+          { "key": "width", "label": "Largeur", "type": "select", "options": ["0.3\\textwidth", "0.5\\textwidth", "0.7\\textwidth", "0.9\\textwidth", "\\textwidth"], "default": "0.7\\textwidth" },
+          { "key": "border", "label": "Bordure", "type": "select", "options": ["Aucune", "Mince", "Épaisse"], "default": "Aucune" },
+          { "key": "borderColor", "label": "Couleur bordure", "type": "color", "default": "#000000" },
+          { "key": "backgroundColor", "label": "Couleur fond", "type": "color", "default": "#FFFFFF" },
+          { "key": "caption", "label": "Légende", "type": "text", "default": "Description de la figure" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "fig:mafigure" },
+          { "key": "position", "label": "Position", "type": "select", "options": ["h (ici)", "t (haut)", "b (bas)", "H (forcé ici)", "htbp (auto)"], "default": "htbp (auto)" }
+        ]
+      },
+      {
+        "id": "fig-subfigures",
+        "name": "Sous-figures",
+        "description": "Plusieurs images côte à côte ou empilées",
+        "requires": ["graphicx", "subcaption"],
+        "config": [
+          { "key": "count", "label": "Nombre de sous-figures", "type": "number", "default": 2, "min": 2, "max": 4 },
+          { "key": "layout", "label": "Disposition", "type": "select", "options": ["Ligne (horizontale)", "Colonne (verticale)"], "default": "Ligne (horizontale)" },
+          { "key": "caption", "label": "Légende globale", "type": "text", "default": "Comparaison des résultats" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "fig:subfigures" }
+        ]
+      },
+      {
+        "id": "fig-wrap",
+        "name": "Figure flottante",
+        "description": "Image entourée de texte (wrapfigure)",
+        "requires": ["graphicx", "wrapfig"],
+        "config": [
+          { "key": "path", "label": "Chemin de l'image", "type": "text", "default": "image.png" },
+          { "key": "side", "label": "Position", "type": "select", "options": ["r (droite)", "l (gauche)"], "default": "r (droite)" },
+          { "key": "width", "label": "Largeur", "type": "select", "options": ["0.25\\textwidth", "0.3\\textwidth", "0.4\\textwidth", "0.5\\textwidth"], "default": "0.4\\textwidth" },
+          { "key": "caption", "label": "Légende", "type": "text", "default": "Figure flottante" }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "lists",
+    "icon": "📝",
+    "name": "Listes",
+    "items": [
+      {
+        "id": "list-itemize",
+        "name": "Liste à puces",
+        "description": "Liste non-ordonnée (itemize)",
+        "requires": [],
+        "config": [
+          { "key": "items", "label": "Nombre d'items", "type": "number", "default": 3, "min": 1, "max": 15 },
+          { "key": "nested", "label": "Imbriqué", "type": "select", "options": ["Non", "Oui (2 niveaux)"], "default": "Non" }
+        ]
+      },
+      {
+        "id": "list-enumerate",
+        "name": "Liste numérotée",
+        "description": "Liste ordonnée (enumerate)",
+        "requires": ["enumitem"],
+        "config": [
+          { "key": "items", "label": "Nombre d'items", "type": "number", "default": 3, "min": 1, "max": 15 },
+          { "key": "style", "label": "Style", "type": "select", "options": ["1, 2, 3...", "a, b, c...", "i, ii, iii...", "I, II, III..."], "default": "1, 2, 3..." }
+        ]
+      },
+      {
+        "id": "list-description",
+        "name": "Liste de description",
+        "description": "Termes et définitions",
+        "requires": [],
+        "config": [
+          { "key": "items", "label": "Nombre d'items", "type": "number", "default": 3, "min": 1, "max": 15 }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "structure",
+    "icon": "📑",
+    "name": "Structure",
+    "items": [
+      {
+        "id": "struct-section",
+        "name": "Section / Sous-section",
+        "description": "Titre de section avec label",
+        "requires": [],
+        "config": [
+          { "key": "level", "label": "Niveau", "type": "select", "options": ["chapter", "section", "subsection", "subsubsection", "paragraph"], "default": "section" },
+          { "key": "title", "label": "Titre", "type": "text", "default": "Titre de la section" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "sec:masection" }
+        ]
+      },
+      {
+        "id": "struct-toc",
+        "name": "Table des matières",
+        "description": "Sommaire automatique",
+        "requires": [],
+        "config": [
+          { "key": "depth", "label": "Profondeur", "type": "select", "options": ["1 (sections)", "2 (sous-sections)", "3 (sous-sous-sections)"], "default": "2 (sous-sections)" }
+        ]
+      },
+      {
+        "id": "struct-titlepage",
+        "name": "Page de garde",
+        "description": "Page de titre complète",
+        "requires": ["graphicx"],
+        "config": [
+          { "key": "title", "label": "Titre", "type": "text", "default": "Mon Rapport" },
+          { "key": "subtitle", "label": "Sous-titre", "type": "text", "default": "" },
+          { "key": "author", "label": "Auteur", "type": "text", "default": "Auteur" },
+          { "key": "institution", "label": "Institution", "type": "text", "default": "" },
+          { "key": "date", "label": "Date", "type": "text", "default": "\\today" },
+          { "key": "logo", "label": "Logo (chemin)", "type": "text", "default": "" }
+        ]
+      },
+      {
+        "id": "struct-document",
+        "name": "En-tête de document",
+        "description": "Document complet avec packages courants",
+        "requires": [],
+        "config": [
+          { "key": "class", "label": "Classe", "type": "select", "options": ["article", "report", "book", "beamer", "letter"], "default": "article" },
+          { "key": "fontsize", "label": "Taille police", "type": "select", "options": ["10pt", "11pt", "12pt"], "default": "12pt" },
+          { "key": "paper", "label": "Format papier", "type": "select", "options": ["a4paper", "letterpaper"], "default": "a4paper" },
+          { "key": "lang", "label": "Langue", "type": "select", "options": ["french", "english", "german", "spanish"], "default": "french" }
+        ]
+      },
+      {
+        "id": "struct-appendix",
+        "name": "Annexes",
+        "description": "Début de section annexes",
+        "requires": [],
+        "config": [
+          { "key": "title", "label": "Titre première annexe", "type": "text", "default": "Données complémentaires" }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "layout",
+    "icon": "📄",
+    "name": "Mise en page",
+    "items": [
+      {
+        "id": "layout-header",
+        "name": "En-têtes / Pieds de page",
+        "description": "Configuration avec fancyhdr",
+        "requires": ["fancyhdr"],
+        "config": [
+          { "key": "leftHead", "label": "En-tête gauche", "type": "text", "default": "\\textit{Mon Document}" },
+          { "key": "rightHead", "label": "En-tête droit", "type": "text", "default": "\\thepage" },
+          { "key": "leftFoot", "label": "Pied gauche", "type": "text", "default": "" },
+          { "key": "centerFoot", "label": "Pied centre", "type": "text", "default": "\\thepage" },
+          { "key": "rightFoot", "label": "Pied droit", "type": "text", "default": "" }
+        ]
+      },
+      {
+        "id": "layout-margins",
+        "name": "Marges",
+        "description": "Modifier les marges du document",
+        "requires": ["geometry"],
+        "config": [
+          { "key": "top", "label": "Haut (cm)", "type": "text", "default": "2.5" },
+          { "key": "bottom", "label": "Bas (cm)", "type": "text", "default": "2.5" },
+          { "key": "left", "label": "Gauche (cm)", "type": "text", "default": "2.5" },
+          { "key": "right", "label": "Droite (cm)", "type": "text", "default": "2.5" }
+        ]
+      },
+      {
+        "id": "layout-columns",
+        "name": "Deux colonnes",
+        "description": "Texte sur deux colonnes",
+        "requires": ["multicol"],
+        "config": [
+          { "key": "type", "label": "Type", "type": "select", "options": ["Section entière", "Bloc seulement"], "default": "Bloc seulement" }
+        ]
+      },
+      {
+        "id": "layout-pagebreak",
+        "name": "Saut de page",
+        "description": "Insérer un saut de page",
+        "requires": [],
+        "config": [
+          { "key": "type", "label": "Type", "type": "select", "options": ["\\newpage", "\\clearpage", "\\cleardoublepage"], "default": "\\newpage" }
+        ]
+      },
+      {
+        "id": "layout-text-format",
+        "name": "Formatage de texte",
+        "description": "Appliquer du style au texte (gras, italique, etc.)",
+        "requires": ["xcolor", "soul"],
+        "config": [
+          { "key": "text", "label": "Texte à formater", "type": "text", "default": "Votre texte ici" },
+          { "key": "bold", "label": "Gras", "type": "select", "options": ["Non", "Oui"], "default": "Non" },
+          { "key": "italic", "label": "Italique", "type": "select", "options": ["Non", "Oui"], "default": "Non" },
+          { "key": "underline", "label": "Souligné", "type": "select", "options": ["Non", "Oui"], "default": "Non" },
+          { "key": "highlight", "label": "Surligné", "type": "select", "options": ["Non", "Jaune", "Rose", "Vert", "Bleu"], "default": "Non" },
+          { "key": "color", "label": "Couleur du texte", "type": "color", "default": "#000000" },
+          { "key": "fontsize", "label": "Taille", "type": "select", "options": ["Normal", "Petit", "Moyen", "Grand", "Très grand"], "default": "Normal" }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "references",
+    "icon": "🔗",
+    "name": "Références",
+    "items": [
+      {
+        "id": "ref-cite",
+        "name": "Citation bibliographique",
+        "description": "Référence avec biblatex",
+        "requires": [],
+        "config": [
+          { "key": "key", "label": "Clé de citation", "type": "text", "default": "author2024" },
+          { "key": "type", "label": "Type", "type": "select", "options": ["\\cite{}", "\\textcite{}", "\\parencite{}", "\\footcite{}"], "default": "\\cite{}" }
+        ]
+      },
+      {
+        "id": "ref-label",
+        "name": "Label + Référence",
+        "description": "Créer et référencer un label",
+        "requires": [],
+        "config": [
+          { "key": "type", "label": "Type", "type": "select", "options": ["Figure", "Tableau", "Équation", "Section"], "default": "Figure" },
+          { "key": "name", "label": "Nom du label", "type": "text", "default": "monlabel" }
+        ]
+      },
+      {
+        "id": "ref-bibliography",
+        "name": "Bibliographie",
+        "description": "Section bibliographie complète",
+        "requires": [],
+        "config": [
+          { "key": "style", "label": "Style", "type": "select", "options": ["plain", "alpha", "unsrt", "ieeetr", "apalike"], "default": "plain" },
+          { "key": "file", "label": "Fichier .bib", "type": "text", "default": "references" }
+        ]
+      },
+      {
+        "id": "ref-footnote",
+        "name": "Note de bas de page",
+        "description": "Ajouter une note de bas de page",
+        "requires": [],
+        "config": [
+          { "key": "text", "label": "Texte de la note", "type": "text", "default": "Texte de la note de bas de page." }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "science",
+    "icon": "🧪",
+    "name": "Scientifique",
+    "items": [
+      {
+        "id": "sci-unit",
+        "name": "Unité SI",
+        "description": "Valeur avec unité (siunitx)",
+        "requires": ["siunitx"],
+        "config": [
+          { "key": "value", "label": "Valeur", "type": "text", "default": "9.81" },
+          { "key": "unit", "label": "Unité", "type": "text", "default": "m/s^2" },
+          { "key": "inline", "label": "Inline / Display", "type": "select", "options": ["Inline", "Display (équation)"], "default": "Inline" }
+        ]
+      },
+      {
+        "id": "sci-code",
+        "name": "Code source",
+        "description": "Bloc de code avec coloration",
+        "requires": ["listings"],
+        "config": [
+          { "key": "language", "label": "Langage", "type": "select", "options": ["Python", "C", "C++", "Java", "JavaScript", "MATLAB", "R", "SQL", "LaTeX", "bash"], "default": "Python" },
+          { "key": "caption", "label": "Légende", "type": "text", "default": "Mon code" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "lst:moncode" }
+        ]
+      },
+      {
+        "id": "sci-theorem",
+        "name": "Théorème / Définition",
+        "description": "Environnement de théorème",
+        "requires": ["amsthm", "amsmath"],
+        "preamble": {
+          "theorem": "\\newtheorem{theorem}{Théorème}[section]",
+          "definition": "\\newtheorem{definition}{Définition}[section]",
+          "proposition": "\\newtheorem{proposition}{Proposition}[section]",
+          "lemma": "\\newtheorem{lemma}{Lemme}[section]",
+          "corollary": "\\newtheorem{corollary}{Corollaire}[section]",
+          "remark": "\\newtheorem{remark}{Remarque}[section]"
+        },
+        "config": [
+          { "key": "type", "label": "Type", "type": "select", "options": ["Théorème", "Définition", "Proposition", "Lemme", "Corollaire", "Remarque", "Preuve"], "default": "Théorème" },
+          { "key": "title", "label": "Titre (optionnel)", "type": "text", "default": "" }
+        ]
+      },
+      {
+        "id": "sci-algorithm",
+        "name": "Algorithme",
+        "description": "Pseudo-code structuré",
+        "requires": ["algorithm2e"],
+        "requiresOptions": { "algorithm2e": "[ruled,vlined]" },
+        "config": [
+          { "key": "caption", "label": "Nom de l'algorithme", "type": "text", "default": "Mon algorithme" },
+          { "key": "label", "label": "Label (ref)", "type": "text", "default": "alg:monalgo" }
+        ]
+      },
+      {
+        "id": "sci-block-diagram",
+        "name": "Schéma bloc",
+        "description": "Diagramme fonctionnel (blocs + flèches)",
+        "requires": ["tikz"],
+        "config": [
+          { "key": "blocks", "label": "Nombre de blocs", "type": "number", "default": 3, "min": 2, "max": 6 },
+          { "key": "direction", "label": "Direction", "type": "select", "options": ["Horizontal", "Vertical"], "default": "Horizontal" }
+        ]
+      },
+      {
+        "id": "sci-function-graph",
+        "name": "Graphe de fonction",
+        "description": "Courbe d'une fonction avec pgfplots",
+        "requires": ["pgfplots"],
+        "config": [
+          { "key": "function", "label": "Fonction f(x)", "type": "text", "default": "x^2" },
+          { "key": "xmin", "label": "X min", "type": "text", "default": "-3" },
+          { "key": "xmax", "label": "X max", "type": "text", "default": "3" },
+          { "key": "color", "label": "Couleur", "type": "select", "options": ["blue", "red", "green", "orange", "violet"], "default": "blue" },
+          { "key": "caption", "label": "Légende", "type": "text", "default": "" }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "divers",
+    "icon": "🔧",
+    "name": "Divers",
+    "items": [
+      {
+        "id": "div-hrule",
+        "name": "Ligne horizontale",
+        "description": "Séparateur horizontal décoratif",
+        "requires": [],
+        "config": [
+          { "key": "style", "label": "Style", "type": "select", "options": ["Simple", "Double", "Épais", "Pointillé"], "default": "Simple" }
+        ]
+      },
+      {
+        "id": "div-colorbox",
+        "name": "Encadré coloré",
+        "description": "Boîte colorée pour mettre en valeur du texte",
+        "requires": ["tcolorbox"],
+        "config": [
+          { "key": "title", "label": "Titre", "type": "text", "default": "Note importante" },
+          { "key": "color", "label": "Couleur", "type": "select", "options": ["blue", "red", "green", "orange", "violet", "gray"], "default": "blue" }
+        ]
+      },
+      {
+        "id": "div-marginnote",
+        "name": "Note marginale",
+        "description": "Note dans la marge du document",
+        "requires": ["marginnote"],
+        "config": [
+          { "key": "text", "label": "Texte de la note", "type": "text", "default": "À retenir !" },
+          { "key": "side", "label": "Côté", "type": "select", "options": ["Gauche", "Droite"], "default": "Droite" }
+        ]
+      },
+      {
+        "id": "div-abstract",
+        "name": "Résumé (Abstract)",
+        "description": "Bloc de résumé en début de document",
+        "requires": [],
+        "config": []
+      }
+    ]
+  }
+]
