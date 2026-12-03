@@ -124,34 +124,86 @@ function copyButtons(root) {
 }
 
 // ---------- Blocs réutilisés ----------
+// LaTeX : TinyTeX (léger, comme Stacky) installable en un clic ; MacTeX/MiKTeX détectés s'ils sont déjà là.
 function latexStatusHtml(health) {
-  const ok = health.latex?.pdflatex;
+  const l = health.latex || {};
+  const ok = l.installed;
   return `
     <div class="rr-status ${ok ? 'good' : 'warn'}">
       <span class="dot"></span>
-      ${ok ? 'LaTeX est installé' : 'LaTeX n’est pas encore installé'}
-      ${ok ? `<small title="${esc(health.latex.path)}">${esc(health.latex.path)}</small>` : ''}
+      ${ok ? `${esc(l.engine)} est prêt` : 'LaTeX n’est pas encore installé'}
+      ${ok ? `<small title="${esc(l.path)}">${l.autoInstall ? 'packages auto' : esc(l.path)}</small>` : ''}
     </div>`;
 }
 
-function latexInstallHtml(platform) {
-  if (platform === 'win32') {
-    return `<ol class="rr-ol">
-      <li><span>Télécharge <a href="https://miktex.org/download" target="_blank" rel="noopener">MiKTeX</a> et installe-le (options par défaut).</span></li>
-      <li><span>Coche « installer les paquets manquants à la volée ».</span></li>
-      <li><span>Reviens ici et clique sur « Vérifier à nouveau ».</span></li>
-    </ol>`;
+function latexBlockHtml(health) {
+  const l = health.latex || {};
+  if (l.installed) {
+    return `<div class="rr-card" id="rr-latex-card">${latexStatusHtml(health)}
+      ${l.autoInstall
+        ? '<p class="rr-note" style="margin-top:8px"><span>Si un document utilise un package absent, il est téléchargé automatiquement à la première compilation.</span></p>'
+        : '<p class="rr-note" style="margin-top:8px"><span>Les packages manquants s’installent avec <code>tlmgr install</code>. Avec TinyTeX, c’est automatique.</span></p>'}
+    </div>`;
   }
-  if (platform === 'linux') {
-    return `<p style="margin-top:10px">Dans un terminal :</p>
-      <div class="rr-code"><span>sudo apt install texlive-latex-extra texlive-lang-french biber</span><button data-copy="sudo apt install texlive-latex-extra texlive-lang-french biber">Copier</button></div>`;
+  return `<div class="rr-card" id="rr-latex-card">${latexStatusHtml(health)}</div>
+    <div class="rr-card flat" id="rr-tinytex">
+      <h3 style="margin-top:0">Installer TinyTeX</h3>
+      <p style="font-size:13px">Une version légère de LaTeX (≈ 250 Mo au lieu de 5 Go pour MacTeX), installée dans ton dossier personnel, sans mot de passe administrateur. Les packages manquants se téléchargent ensuite tout seuls.</p>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:12px">
+        <button class="btn-primary" id="rr-install-tex">Installer TinyTeX</button>
+        <button class="btn btn-ghost" id="rr-recheck">Vérifier à nouveau</button>
+      </div>
+      <div class="rr-msg" id="rr-install-msg"></div>
+      <pre class="rr-install-log" id="rr-install-log" hidden></pre>
+    </div>
+    <p class="rr-note"><span>Tu as déjà MacTeX, TeX Live ou MiKTeX ? Il est détecté automatiquement : clique sur « Vérifier à nouveau ».</span></p>`;
+}
+
+// Branche les boutons du bloc LaTeX ; onReady est appelé quand LaTeX devient disponible
+function wireLatexBlock(root, onReady) {
+  const msg = root.querySelector('#rr-install-msg');
+  const logEl = root.querySelector('#rr-install-log');
+  const installBtn = root.querySelector('#rr-install-tex');
+  const recheck = root.querySelector('#rr-recheck');
+
+  recheck?.addEventListener('click', async () => {
+    recheck.textContent = 'Vérification…';
+    const h = await recheckLatex();
+    if (h.latex?.installed) onReady(h);
+    else recheck.textContent = 'Toujours introuvable';
+  });
+
+  const poll = async () => {
+    const st = await (await fetch('/api/latex/install')).json().catch(() => ({}));
+    msg.className = 'rr-msg';
+    msg.textContent = st.step || '';
+    if (st.log?.length) { logEl.hidden = false; logEl.textContent = st.log.join('\n'); }
+    if (st.running) return setTimeout(poll, 1500);
+    if (st.ok) {
+      healthCache = null;
+      onReady(await getHealth(true));
+    } else if (st.done) {
+      msg.className = 'rr-msg bad';
+      msg.textContent = 'L’installation a échoué. Vérifie ta connexion, ou installe MacTeX / MiKTeX à la main.';
+      installBtn.disabled = false;
+      installBtn.textContent = 'Réessayer';
+    }
+  };
+
+  installBtn?.addEventListener('click', async () => {
+    installBtn.disabled = true;
+    installBtn.textContent = 'Installation…';
+    msg.textContent = 'Démarrage… (2 à 5 minutes selon ta connexion)';
+    await fetch('/api/latex/install', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    poll();
+  });
+
+  // Une installation déjà en cours (fenêtre rouverte) : on reprend le suivi
+  if (installBtn) {
+    fetch('/api/latex/install').then((r) => r.json()).then((st) => {
+      if (st.running) { installBtn.disabled = true; installBtn.textContent = 'Installation…'; poll(); }
+    }).catch(() => {});
   }
-  return `<ol class="rr-ol">
-      <li><span>Le plus simple : télécharge <a href="https://www.tug.org/mactex/" target="_blank" rel="noopener">MacTeX</a> (complet, ~5 Go) et ouvre le .pkg.</span></li>
-      <li><span>Plus léger, avec Homebrew : BasicTeX (~100 Mo).</span></li>
-    </ol>
-    <div class="rr-code"><span>brew install --cask basictex</span><button data-copy="brew install --cask basictex">Copier</button></div>
-    <p class="rr-note"><span>Avec BasicTeX, certains packages manquent : ajoute-les avec <code>sudo tlmgr install nom-du-package</code>.</span></p>`;
 }
 
 function keyFormHtml(settings) {
@@ -198,7 +250,8 @@ function wireKeyForm(root, { onSaved } = {}) {
 export async function openWelcome() {
   if (open) return;
   open = true;
-  const [settings, health] = await Promise.all([getAISettings(true), getHealth(true)]);
+  const [settings, firstHealth] = await Promise.all([getAISettings(true), getHealth(true)]);
+  let health = firstHealth;
   const isMac = /Mac/.test(navigator.platform);
   const mod = isMac ? '⌘' : 'Ctrl';
 
@@ -216,10 +269,8 @@ export async function openWelcome() {
     () => `
       <div class="eyebrow">Étape 1 · LaTeX</div>
       <h2>Le moteur de compilation</h2>
-      <p class="lead">L’app utilise la distribution LaTeX installée sur ton ordinateur pour fabriquer le PDF.</p>
-      <div class="rr-card" id="rr-latex-card">${latexStatusHtml(health)}</div>
-      ${health.latex?.pdflatex ? '' : `<div id="rr-latex-help">${latexInstallHtml(health.platform)}</div>
-      <div style="margin-top:14px"><button class="btn-secondary" id="rr-recheck">Vérifier à nouveau</button></div>`}`,
+      <p class="lead">Pour fabriquer le PDF, l’app utilise LaTeX installé sur ton ordinateur.</p>
+      ${latexBlockHtml(health)}`,
     () => `
       <div class="eyebrow">Étape 2 · Assistant IA <span style="text-transform:none;letter-spacing:0">(facultatif)</span></div>
       <h2>Connecte ta clé OpenAI</h2>
@@ -277,15 +328,7 @@ export async function openWelcome() {
     copyButtons(body);
 
     if (index === 1) {
-      body.querySelector('#rr-recheck')?.addEventListener('click', async (e) => {
-        e.target.textContent = 'Vérification…';
-        const h = await recheckLatex();
-        if (h.latex?.pdflatex) {
-          render();
-        } else {
-          e.target.textContent = 'Toujours introuvable — réessayer';
-        }
-      });
+      wireLatexBlock(body, (h) => { health = h; document.dispatchEvent(new CustomEvent('latex-ready')); if (index === 1) render(); });
     }
     if (index === 2) {
       wireKeyForm(body, { onSaved: () => { next.textContent = 'Continuer'; } });
@@ -331,9 +374,7 @@ export async function openSettings({ focusKey = false } = {}) {
         ${settings.keySource === 'app' ? '<button class="btn btn-ghost" id="rr-key-remove" style="padding-left:0;color:var(--bad)">Supprimer la clé de cet ordinateur</button>' : ''}
 
         <div class="rr-section-title">LaTeX</div>
-        <div id="rr-latex-card">${latexStatusHtml(health)}</div>
-        ${health.latex?.pdflatex ? '' : latexInstallHtml(health.platform)}
-        <div style="margin-top:10px"><button class="btn-secondary" id="rr-recheck">Vérifier à nouveau</button></div>
+        <div id="rr-latex-block">${latexBlockHtml(health)}</div>
 
         <div class="rr-section-title">À propos</div>
         <p style="font-size:13px">LaTeX Studio ${esc(health.version || '')} · open source · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a></p>
@@ -357,12 +398,13 @@ export async function openSettings({ focusKey = false } = {}) {
     openSettings();
   });
 
-  overlay.querySelector('#rr-recheck').addEventListener('click', async (e) => {
-    e.target.textContent = 'Vérification…';
-    const h = await recheckLatex();
-    overlay.querySelector('#rr-latex-card').innerHTML = latexStatusHtml(h);
-    e.target.textContent = h.latex?.pdflatex ? 'LaTeX trouvé' : 'Toujours introuvable — réessayer';
-  });
+  const latexBlock = overlay.querySelector('#rr-latex-block');
+  const onLatexReady = (h) => {
+    latexBlock.innerHTML = latexBlockHtml(h);
+    wireLatexBlock(latexBlock, onLatexReady);
+    document.dispatchEvent(new CustomEvent('latex-ready'));
+  };
+  wireLatexBlock(latexBlock, onLatexReady);
 
   if (focusKey) overlay.querySelector('#rr-key')?.focus();
 }

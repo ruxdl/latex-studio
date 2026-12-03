@@ -1003,3 +1003,11 @@ input[type="checkbox"]:checked::after {
   .ask-pill span, .ask-pill kbd { display: none; }
   #compile-status { display: none; }
 }
+
+.rr-install-log {
+  margin-top: 10px; max-height: 110px; overflow: auto;
+  padding: 8px 10px; border-radius: 9px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text-3);
+  white-space: pre-wrap; word-break: break-all;
+}

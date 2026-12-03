@@ -25,6 +25,7 @@
       "server.js",
       "electron-main.js",
       "package.json",
+      "resources/**/*",
       "public/**/*",
       "node_modules/**/*",
       "!**/.env*",

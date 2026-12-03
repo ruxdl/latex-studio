@@ -221,7 +221,7 @@ function setupSocketEvents() {
   });
 
   socket.on('compilation-success', (data) => {
-    setStatus('success', 'Compilé');
+    setStatus('success', data.ms ? `Compilé · ${(data.ms / 1000).toFixed(1).replace('.', ',')} s` : 'Compilé');
     document.getElementById('error-panel').style.display = 'none';
     currentPdfUrl = data.pdfUrl;
     showPdf(data.pdfUrl);
@@ -238,6 +238,13 @@ function setupSocketEvents() {
     showErrors(data.errors, data.log);
   });
 
+  socket.on('compilation-status', (data) => setStatus('compiling', data.text));
+
+  // LaTeX vient d'être installé : on compile tout de suite
+  document.addEventListener('latex-ready', () => {
+    if (editorView) socket.emit('force-compile', { content: editorView.state.doc.toString(), projectId: currentProjectId });
+  });
+
   socket.on('connect', () => updateSupabaseStatus(true));
   socket.on('disconnect', () => updateSupabaseStatus(false));
 }
@@ -250,8 +257,8 @@ function showNoLatex() {
   placeholder.innerHTML = `
     <div class="placeholder-page"><i></i><i></i><i></i></div>
     <p><strong style="color: var(--text); font-weight: 500;">LaTeX n’est pas installé</strong></p>
-    <p style="max-width: 260px; text-align: center;">Il faut une distribution LaTeX sur ton ordinateur pour fabriquer le PDF.</p>
-    <button class="btn-secondary" id="btn-install-latex">Voir comment l’installer</button>`;
+    <p style="max-width: 280px; text-align: center;">Installe TinyTeX en un clic : une version légère de LaTeX (≈ 250 Mo).</p>
+    <button class="btn-primary" id="btn-install-latex">Installer LaTeX</button>`;
   document.getElementById('btn-install-latex').onclick = () => openSettings();
 }
 
@@ -282,7 +289,7 @@ function showPdf(url) {
     });
   };
   
-  viewer.src = url;
+  viewer.src = `${url}#view=FitH&navpanes=0`;
 }
 
 // ---- Status ----

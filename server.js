@@ -38,7 +38,7 @@ const express = require('express');
 const http = require('http');
 const cookieParser = require('cookie-parser');
 const { Server } = require('socket.io');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = '127.0.0.1';
@@ -82,25 +82,54 @@ function maskKey(key) {
 }
 
 // =============================================
-// DÉTECTION DE LATEX (pdflatex, bibtex, biber)
+// MOTEUR LATEX : TinyTeX d'abord (léger, sans sudo), puis MacTeX / TeX Live / MiKTeX
 // =============================================
-const TEX_DIRS = [
-  '/Library/TeX/texbin',
-  '/usr/local/texlive/2026/bin/universal-darwin',
-  '/usr/local/texlive/2025/bin/universal-darwin',
-  '/opt/homebrew/bin',
-  '/usr/local/bin',
-  '/usr/bin',
-  'C:\\Program Files\\MiKTeX\\miktex\\bin\\x64',
-  path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'MiKTeX', 'miktex', 'bin', 'x64'),
-];
+const HOME = os.homedir();
+const IS_WIN = process.platform === 'win32';
+const TINYTEX_ROOT = process.platform === 'darwin'
+  ? path.join(HOME, 'Library', 'TinyTeX')
+  : IS_WIN ? path.join(process.env.APPDATA || path.join(HOME, 'AppData', 'Roaming'), 'TinyTeX')
+  : path.join(HOME, '.TinyTeX');
 
-function findBinary(name) {
-  const exe = process.platform === 'win32' ? `${name}.exe` : name;
-  const dirs = [...(process.env.PATH || '').split(path.delimiter), ...TEX_DIRS];
-  for (const dir of dirs) {
-    if (!dir) continue;
-    const candidate = path.join(dir, exe);
+function tinytexBinDir() {
+  const bin = path.join(TINYTEX_ROOT, 'bin');
+  try {
+    const arch = fs.readdirSync(bin).find((d) => fs.existsSync(path.join(bin, d, IS_WIN ? 'pdflatex.exe' : 'pdflatex')));
+    return arch ? path.join(bin, arch) : null;
+  } catch {
+    return null;
+  }
+}
+
+function texLiveBinDirs() {
+  const roots = IS_WIN ? ['C:\\texlive'] : ['/usr/local/texlive'];
+  const dirs = [];
+  for (const root of roots) {
+    try {
+      for (const year of fs.readdirSync(root).filter((y) => /^\d{4}$/.test(y)).sort().reverse()) {
+        const bin = path.join(root, year, 'bin');
+        for (const arch of fs.readdirSync(bin)) dirs.push(path.join(bin, arch));
+      }
+    } catch {}
+  }
+  return dirs;
+}
+
+function texCandidates() {
+  return [
+    { name: 'TinyTeX', dir: tinytexBinDir(), userInstall: true },
+    { name: 'MacTeX', dir: '/Library/TeX/texbin' },
+    ...texLiveBinDirs().map((dir) => ({ name: 'TeX Live', dir })),
+    { name: 'MiKTeX', dir: path.join(HOME, 'AppData', 'Local', 'Programs', 'MiKTeX', 'miktex', 'bin', 'x64') },
+    { name: 'MiKTeX', dir: 'C:\\Program Files\\MiKTeX\\miktex\\bin\\x64' },
+    ...(process.env.PATH || '').split(path.delimiter).map((dir) => ({ name: 'LaTeX', dir })),
+    ...['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'].map((dir) => ({ name: 'LaTeX', dir })),
+  ].filter((c) => c.dir);
+}
+
+function binIn(dir, name) {
+  for (const ext of IS_WIN ? ['.exe', '.bat', ''] : ['']) {
+    const candidate = path.join(dir, name + ext);
     try {
       fs.accessSync(candidate, fs.constants.X_OK);
       return candidate;
@@ -109,18 +138,113 @@ function findBinary(name) {
   return null;
 }
 
-let TEX = {};
+// TEX = null si rien n'est installé, sinon { name, dir, bins… }
+let TEX = null;
 function detectTex() {
-  TEX = { pdflatex: findBinary('pdflatex'), bibtex: findBinary('bibtex'), biber: findBinary('biber') };
-  log(TEX.pdflatex ? `pdflatex trouvé : ${TEX.pdflatex}` : 'pdflatex introuvable — installe une distribution LaTeX');
+  TEX = null;
+  for (const c of texCandidates()) {
+    const pdflatex = binIn(c.dir, 'pdflatex');
+    if (!pdflatex) continue;
+    TEX = {
+      name: c.name,
+      dir: c.dir,
+      userInstall: !!c.userInstall,
+      pdflatex,
+      xelatex: binIn(c.dir, 'xelatex'),
+      lualatex: binIn(c.dir, 'lualatex'),
+      latexmk: binIn(c.dir, 'latexmk'),
+      bibtex: binIn(c.dir, 'bibtex'),
+      biber: binIn(c.dir, 'biber'),
+      tlmgr: binIn(c.dir, 'tlmgr'),
+    };
+    break;
+  }
+  log(TEX ? `LaTeX : ${TEX.name} (${TEX.dir})${TEX.latexmk ? ' + latexmk' : ''}` : 'Aucune distribution LaTeX trouvée');
   return TEX;
 }
 detectTex();
 
 const texEnv = () => ({
   ...process.env,
-  PATH: [process.env.PATH, ...TEX_DIRS].filter(Boolean).join(path.delimiter),
+  PATH: [TEX?.dir, IS_WIN ? '' : '/usr/bin:/bin:/usr/sbin:/sbin', process.env.PATH].filter(Boolean).join(path.delimiter),
+  LANG: process.env.LANG || 'fr_FR.UTF-8',
 });
+
+const texInfo = () => ({
+  installed: !!TEX,
+  pdflatex: !!TEX,
+  engine: TEX?.name || null,
+  path: TEX?.dir || null,
+  latexmk: !!TEX?.latexmk,
+  autoInstall: !!(TEX?.userInstall && TEX?.tlmgr),
+});
+
+// ---- Packages manquants : tlmgr (TinyTeX, sans sudo) ----
+const run = (bin, args, opts = {}) => new Promise((resolve) => {
+  execFile(bin, args, { env: texEnv(), maxBuffer: 20 * 1024 * 1024, ...opts }, (error, stdout, stderr) =>
+    resolve({ ok: !error, out: String(stdout || '') + String(stderr || '') }));
+});
+
+async function installTexPackages(files) {
+  if (!TEX?.tlmgr || !TEX.userInstall) return { ok: false, error: 'Installation automatique possible seulement avec TinyTeX' };
+  const pkgs = new Set();
+  for (const f of files) {
+    const { out } = await run(TEX.tlmgr, ['search', '--global', '--file', `/${f}`], { timeout: 60000 });
+    const m = out.match(/^([\w.-]+):\s*$/m);
+    if (m) pkgs.add(m[1]);
+  }
+  if (!pkgs.size) return { ok: false, error: `Package introuvable pour ${files.join(', ')} (pas de connexion ?)` };
+  const res = await run(TEX.tlmgr, ['install', ...pkgs], { timeout: 600000 });
+  log(`tlmgr install ${[...pkgs].join(' ')} → ${res.ok ? 'ok' : 'échec'}`);
+  return res.ok ? { ok: true, installed: [...pkgs] } : { ok: false, error: res.out.slice(-400) };
+}
+
+// ---- Installation de TinyTeX depuis l'app ----
+const RECOMMENDED_PACKAGES = (() => {
+  try {
+    return fs.readFileSync(path.join(__dirname, 'resources', 'tex-packages.txt'), 'utf-8')
+      .split('\n').filter((l) => !l.startsWith('#')).join(' ').split(/\s+/).filter(Boolean);
+  } catch {
+    return [];
+  }
+})();
+
+const texInstall = { running: false, done: false, ok: false, step: '', log: [] };
+function installLog(line) {
+  String(line).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    texInstall.log.push(l);
+    if (texInstall.log.length > 200) texInstall.log.shift();
+  });
+}
+
+function runStreaming(cmd, args) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { env: { ...texEnv(), PATH: `/usr/bin:/bin:/usr/sbin:/sbin:${process.env.PATH || ''}` } });
+    child.stdout.on('data', installLog);
+    child.stderr.on('data', installLog);
+    child.on('close', (code) => resolve(code === 0));
+    child.on('error', (e) => { installLog(e.message); resolve(false); });
+  });
+}
+
+async function installTinyTeX() {
+  if (texInstall.running) return;
+  Object.assign(texInstall, { running: true, done: false, ok: false, step: 'Téléchargement de TinyTeX…', log: [] });
+  let ok;
+  if (IS_WIN) {
+    ok = await runStreaming('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+      "$f = Join-Path $env:TEMP 'install-tinytex.bat'; Invoke-WebRequest 'https://yihui.org/tinytex/install-bin-windows.bat' -OutFile $f; & $f"]);
+  } else {
+    ok = await runStreaming('/bin/sh', ['-c', 'curl -fsSL https://yihui.org/tinytex/install-bin-unix.sh | sh']);
+  }
+  detectTex();
+  if (ok && TEX?.tlmgr && RECOMMENDED_PACKAGES.length) {
+    texInstall.step = 'Installation des packages des modèles…';
+    await runStreaming(TEX.tlmgr, ['install', ...RECOMMENDED_PACKAGES]);
+  }
+  detectTex();
+  Object.assign(texInstall, { running: false, done: true, ok: !!TEX, step: TEX ? 'TinyTeX est prêt' : 'L’installation a échoué' });
+}
 
 // =============================================
 // SUPABASE (optionnel)
@@ -414,14 +538,24 @@ app.get('/api/health', (req, res) => {
     version: require('./package.json').version,
     platform: process.platform,
     electron: isElectron,
-    latex: { pdflatex: !!TEX.pdflatex, bibtex: !!TEX.bibtex, biber: !!TEX.biber, path: TEX.pdflatex },
+    latex: texInfo(),
     cloud: USE_SUPABASE,
   });
 });
 
 app.post('/api/health/recheck-latex', (req, res) => {
   detectTex();
-  res.json({ pdflatex: !!TEX.pdflatex, path: TEX.pdflatex });
+  res.json(texInfo());
+});
+
+app.post('/api/latex/install', (req, res) => {
+  if (TEX && !req.body?.force) return res.json({ ...texInstall, alreadyInstalled: true });
+  installTinyTeX();
+  res.json({ started: true });
+});
+
+app.get('/api/latex/install', (req, res) => {
+  res.json({ ...texInstall, log: texInstall.log.slice(-6), latex: texInfo() });
 });
 
 app.get('/api/settings', (req, res) => {
@@ -751,32 +885,53 @@ app.delete('/api/projects/:projectId/bib/:filename', async (req, res) => {
 });
 
 // =============================================
-// COMPILATION
+// COMPILATION — latexmk (comme Stacky), un dossier de build par document
 // =============================================
+const BUILD_ROOT = path.join(TMP_DIR, 'build');
+const COMPILE_TIMEOUT_MS = 120000;
 let compileTimeout = null;
 let compilationId = 0;
+let runningChild = null;
+const failedLastTime = new Set(); // latexmk ne relance pas un document inchangé après une erreur : on force (-g)
+
+const killTree = (child) => {
+  if (!child) return;
+  try { process.kill(-child.pid, 'SIGTERM'); } catch { try { child.kill('SIGTERM'); } catch {} }
+};
 
 function parseLatexErrors(output) {
   const errors = [];
+  const seen = new Set();
   const lines = (output || '').split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    // Format -file-line-error : "./document.tex:12: Undefined control sequence."
-    const fl = line.match(/^.*?document\.tex:(\d+):\s*(.*)$/);
-    if (fl) {
-      errors.push({ file: 'document.tex', line: parseInt(fl[1], 10), message: fl[2].trim() });
-      continue;
-    }
-    if (line.startsWith('!')) {
+    let err = null;
+    const fl = line.match(/^\.?\/?document\.tex:(\d+):\s*(.*)$/);
+    if (fl) err = { line: parseInt(fl[1], 10), message: fl[2].trim() };
+    else if (line.startsWith('! ')) {
       let lineNum = null;
-      for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+      for (let j = i + 1; j < Math.min(i + 8, lines.length); j++) {
         const m = lines[j].match(/^l\.(\d+)/);
         if (m) { lineNum = parseInt(m[1], 10); break; }
       }
-      errors.push({ file: 'document.tex', line: lineNum, message: line.substring(1).trim() });
+      err = { line: lineNum, message: line.substring(2).trim() };
+    }
+    if (err && err.message.startsWith('==>')) err = null;
+    if (err && !seen.has(err.message)) {
+      seen.add(err.message);
+      errors.push({ file: 'document.tex', ...err });
     }
   }
   return errors;
+}
+
+// Fichiers .sty/.cls/.ldf absents → paquets TeX Live à installer
+function missingFiles(output) {
+  const files = new Set();
+  for (const m of (output || '').matchAll(/File `([\w.-]+\.(?:sty|cls|cfg|def|clo|ldf))' not found/g)) files.add(m[1]);
+  for (const m of (output || '').matchAll(/(?:file|definition file) ([\w-]+\.ldf)\b[^\n]*not found/gi)) files.add(m[1]);
+  for (const m of (output || '').matchAll(/Unknown option [`']([a-z]+)['`]\. Either you misspelled/g)) files.add(`${m[1]}.ldf`);
+  return [...files];
 }
 
 async function saveDocument(projectId, content) {
@@ -795,78 +950,129 @@ async function saveDocument(projectId, content) {
   }
 }
 
-async function compileLatex(texContent, projectId) {
+function pickEngine(text) {
+  const magic = text.match(/%\s*!\s*TEX\s+(?:TS-)?program\s*=\s*(pdflatex|xelatex|lualatex)/i);
+  if (magic) return magic[1].toLowerCase();
+  if (/\\usepackage(\[[^\]]*\])?\{(fontspec|unicode-math|polyglossia)\}/.test(text)) return 'xelatex';
+  return 'pdflatex';
+}
+
+function runTex(bin, args, cwd) {
+  return new Promise((resolve) => {
+    const child = spawn(bin, args, { cwd, env: texEnv(), detached: !IS_WIN });
+    runningChild = child;
+    let out = '';
+    const collect = (d) => { out += d; if (out.length > 4e6) out = out.slice(-2e6); };
+    child.stdout.on('data', collect);
+    child.stderr.on('data', collect);
+    const timer = setTimeout(() => { child.timedOut = true; killTree(child); }, COMPILE_TIMEOUT_MS);
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (runningChild === child) runningChild = null;
+      resolve({ code, out, timedOut: !!child.timedOut, killed: !!child.cancelled });
+    });
+    child.on('error', (e) => { clearTimeout(timer); resolve({ code: -1, out: e.message }); });
+  });
+}
+
+async function compileLatex(texContent, projectId, { allowInstall = true } = {}) {
   const currentId = ++compilationId;
   if (!isSafeId(projectId)) projectId = 'default';
-  await saveDocument(projectId, texContent);
+  const text = texContent || '';
+  await saveDocument(projectId, text);
 
-  if (!TEX.pdflatex) detectTex();
-  if (!TEX.pdflatex) {
+  if (!TEX) detectTex();
+  if (!TEX) {
     io.emit('compilation-error', {
       code: 'no_latex',
-      errors: [{ line: null, message: 'LaTeX n’est pas installé sur cet ordinateur. Ouvre Aide → Installer LaTeX.' }],
+      errors: [{ line: null, message: 'LaTeX n’est pas installé sur cet ordinateur.' }],
       log: '',
     });
     return;
   }
 
-  const texPath = path.join(TMP_DIR, 'document.tex');
-  const pdfName = `document_${projectId}.pdf`;
+  // Une seule compilation à la fois : la plus récente gagne
+  if (runningChild) { runningChild.cancelled = true; killTree(runningChild); }
 
-  ['.aux', '.log', '.toc', '.out', '.pdf', '.bbl', '.blg', '.bcf', '.run.xml'].forEach((ext) => {
-    fs.rmSync(path.join(TMP_DIR, 'document' + ext), { force: true });
-  });
-
+  const dir = path.join(BUILD_ROOT, projectId);
+  fs.mkdirSync(dir, { recursive: true });
   try {
     const projDir = getProjectDir(projectId);
     if (fs.existsSync(projDir)) {
-      fs.readdirSync(projDir).forEach((file) => {
-        if (/\.(png|jpe?g|gif|svg|pdf|bib)$/i.test(file)) {
-          fs.copyFileSync(path.join(projDir, file), path.join(TMP_DIR, file));
+      for (const file of fs.readdirSync(projDir)) {
+        if (/\.(png|jpe?g|gif|svg|pdf|eps|bib|bst|cls|sty)$/i.test(file)) {
+          fs.copyFileSync(path.join(projDir, file), path.join(dir, file));
         }
-      });
+      }
     }
   } catch {}
+  const texPath = path.join(dir, 'document.tex');
+  fs.writeFileSync(texPath, text);
 
-  fs.writeFileSync(texPath, texContent || '');
+  const engine = pickEngine(text);
+  const engineBin = TEX[engine] || TEX.pdflatex;
+  const t0 = Date.now();
+  let result;
 
-  const run = (bin, args) => new Promise((resolve, reject) => {
-    if (currentId !== compilationId) return reject(new Error('superseded'));
-    execFile(bin, args, { cwd: TMP_DIR, env: texEnv(), maxBuffer: 10 * 1024 * 1024, timeout: 120000 },
-      (error, stdout, stderr) => {
-        if (error) reject({ errors: parseLatexErrors(stdout + stderr), log: stdout + stderr });
-        else resolve(stdout);
-      });
-  });
-
-  const pdflatex = () => run(TEX.pdflatex, [
-    '-interaction=nonstopmode', '-halt-on-error', '-file-line-error',
-    `-output-directory=${TMP_DIR}`, texPath,
-  ]);
-
-  const text = texContent || '';
-  const hasBibliography = /\\bibliography\{|\\addbibresource\{|\\printbibliography/.test(text);
-  const useBiber = /\\usepackage(\[.*?\])?\{biblatex\}/.test(text);
-  const bibBin = useBiber ? TEX.biber : TEX.bibtex;
-
-  try {
-    await pdflatex();
-    if (hasBibliography && bibBin) {
-      await run(bibBin, ['document']).catch((e) => log(`BibTeX/Biber : ${String(e.log || e).slice(0, 200)}`));
-      await pdflatex();
+  if (TEX.latexmk) {
+    const flag = { pdflatex: '-pdf', xelatex: '-xelatex', lualatex: '-lualatex' }[engine] || '-pdf';
+    const force = failedLastTime.has(projectId) ? ['-g'] : [];
+    result = await runTex(TEX.latexmk, [flag, ...force, '-interaction=nonstopmode', '-file-line-error', '-halt-on-error', '-synctex=1', 'document.tex'], dir);
+  } else {
+    // Sans latexmk : passes manuelles (+ BibTeX/Biber si besoin)
+    const args = ['-interaction=nonstopmode', '-file-line-error', '-halt-on-error', 'document.tex'];
+    result = await runTex(engineBin, args, dir);
+    const hasBib = /\\bibliography\{|\\addbibresource\{|\\printbibliography/.test(text);
+    const bibBin = /\\usepackage(\[.*?\])?\{biblatex\}/.test(text) ? TEX.biber : TEX.bibtex;
+    if (result.code === 0 && hasBib && bibBin) {
+      await runTex(bibBin, ['document'], dir);
+      result = await runTex(engineBin, args, dir);
     }
-    await pdflatex();
-    if (currentId !== compilationId) return;
-
-    const originalPdfPath = path.join(TMP_DIR, 'document.pdf');
-    if (fs.existsSync(originalPdfPath)) {
-      fs.renameSync(originalPdfPath, path.join(TMP_DIR, pdfName));
-      io.emit('compilation-success', { pdfUrl: `/pdf/${pdfName}?t=${Date.now()}` });
-    }
-  } catch (err) {
-    if (currentId !== compilationId) return;
-    io.emit('compilation-error', { errors: err.errors || [], log: err.log || String(err) });
+    if (result.code === 0) result = await runTex(engineBin, args, dir);
   }
+
+  if (currentId !== compilationId || result.killed) return;
+
+  let texLog = '';
+  try { texLog = fs.readFileSync(path.join(dir, 'document.log'), 'utf-8'); } catch { texLog = result.out; }
+  const pdfFile = path.join(dir, 'document.pdf');
+  const fresh = fs.existsSync(pdfFile) && fs.statSync(pdfFile).mtimeMs >= t0 - 1000;
+  const upToDate = result.code === 0 && fs.existsSync(pdfFile) && /up-to-date|Nothing to do/.test(result.out);
+
+  if (result.code === 0 && (fresh || upToDate)) {
+    failedLastTime.delete(projectId);
+    const pdfName = `document_${projectId}.pdf`;
+    fs.copyFileSync(pdfFile, path.join(TMP_DIR, pdfName));
+    const pages = (texLog.match(/Output written on .+? \((\d+) pages?/) || [])[1];
+    io.emit('compilation-success', { pdfUrl: `/pdf/${pdfName}?t=${Date.now()}`, ms: Date.now() - t0, pages: pages ? +pages : null, engine });
+    return;
+  }
+
+  failedLastTime.add(projectId);
+
+  // Package manquant ? Avec TinyTeX on l'installe et on recompile, une fois.
+  const missing = missingFiles(texLog + '\n' + result.out);
+  if (missing.length && allowInstall && TEX.userInstall && TEX.tlmgr) {
+    io.emit('compilation-status', { text: `Installation de ${missing.join(', ')}…` });
+    const inst = await installTexPackages(missing);
+    if (inst.ok) {
+      if (currentId !== compilationId) return;
+      return compileLatex(text, projectId, { allowInstall: false });
+    }
+    log(`Installation auto impossible : ${inst.error}`);
+  }
+
+  const errors = parseLatexErrors(texLog || result.out);
+  if (result.timedOut) errors.unshift({ line: null, message: `Compilation arrêtée après ${COMPILE_TIMEOUT_MS / 1000} s (boucle infinie ?)` });
+  if (missing.length) {
+    errors.unshift({
+      line: null,
+      message: TEX.userInstall
+        ? `Package manquant : ${missing.join(', ')} (installation automatique impossible : connexion ?)`
+        : `Package manquant : ${missing.join(', ')}. Installe-le avec « tlmgr install », ou passe à TinyTeX qui le fait tout seul.`,
+    });
+  }
+  io.emit('compilation-error', { errors, log: texLog || result.out, missing });
 }
 
 // =============================================

@@ -1,0 +1,9 @@
+# Packages TeX Live installés avec TinyTeX pour que les snippets et les modèles compilent sans connexion.
+# Les autres sont installés automatiquement la première fois qu'un document en a besoin.
+algorithm2e amscls babel-english babel-french beamer biber biblatex bookmark booktabs caption 
+chemgreek chngcntr circuitikz cm-super cmbright colortbl comfortaa csquotes droid enumitem environ 
+eso-pic etoolbox fancyhdr fetamont float fontawesome fontawesome5 fontaxes geometry gillius grfext 
+hyperref hyphen-english hyphen-french ifmtarg ifoddpage iwona kpfonts latexmk lipsum listings lm 
+marginnote mathtools mhchem moresize multirow mwe mweights paracol pdfcol pgf pgfplots raleway 
+relsize roboto setspace siunitx soul synctex tcolorbox tikzfill titlesec tools translator 
+transparent trimspaces ulem wrapfig xcolor xifthen xkeyval xstring 

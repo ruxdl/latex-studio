@@ -25,6 +25,7 @@
 ## Fonctionnalités
 
 - **Aperçu PDF en direct** : recompilation automatique deux secondes après ta dernière frappe, ou tout de suite avec <kbd>⌘</kbd><kbd>↵</kbd>.
+- **LaTeX léger** : TinyTeX s’installe en un clic et les packages manquants se téléchargent tout seuls.
 - **Bibliothèque de snippets** : tableaux, figures, équations, listes, code… à configurer puis glisser dans l’éditeur.
 - **Modèles** : rapport scientifique, article, lettre, CV, calendrier.
 - **Images et bibliographie** : ajoute des images au projet, crée et édite tes fichiers `.bib` (BibTeX et Biber détectés automatiquement).
@@ -65,21 +66,23 @@ xattr -cr "/Applications/LaTeX Studio.app"
 
 Clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 
-### Installer LaTeX
+### Installer LaTeX (TinyTeX, en un clic)
 
-LaTeX Studio utilise la distribution LaTeX de ton ordinateur pour fabriquer le PDF. Si elle manque, la fenêtre de bienvenue te le signale.
+LaTeX Studio a besoin de LaTeX pour fabriquer le PDF. S’il manque, la fenêtre de bienvenue propose un bouton **Installer TinyTeX** :
 
-- **macOS** : [MacTeX](https://www.tug.org/mactex/) (complet), ou plus léger avec Homebrew :
-  ```bash
-  brew install --cask basictex
-  ```
-- **Windows** : [MiKTeX](https://miktex.org/download), en cochant l’installation automatique des paquets manquants.
-- **Linux** :
-  ```bash
-  sudo apt install texlive-latex-extra texlive-lang-french biber
-  ```
+- [TinyTeX](https://yihui.org/tinytex/) est une version légère de TeX Live : environ 250 Mo, contre 5 Go pour MacTeX ;
+- il s’installe dans ton dossier personnel, **sans mot de passe administrateur** ;
+- si un document utilise un package absent, l’app le télécharge automatiquement à la première compilation, puis recompile.
 
-Clique ensuite sur **Vérifier à nouveau** dans l’app, sans avoir besoin de la redémarrer.
+Tu préfères l’installer toi-même ?
+
+```bash
+curl -sL "https://yihui.org/tinytex/install-bin-unix.sh" | sh
+```
+
+Sur Windows, télécharge et lance [install-bin-windows.bat](https://yihui.org/tinytex/install-bin-windows.bat).
+
+Tu as déjà **MacTeX**, **TeX Live** ou **MiKTeX** ? Ils sont détectés automatiquement ; seule l’installation automatique des packages est réservée à TinyTeX, car elle ne demande pas de droits administrateur. La compilation passe par `latexmk`, qui enchaîne lui-même les passes et BibTeX/Biber. Pour XeLaTeX ou LuaLaTeX, ajoute `% !TEX program = xelatex` en première ligne, ou charge `fontspec`.
 
 ## Connecter ChatGPT (OpenAI)
 
@@ -113,7 +116,7 @@ Tu peux aussi changer de modèle (`gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4.1`…) d
 
 ## Lancer depuis le code
 
-Prérequis : [Node.js](https://nodejs.org/) 20 ou plus récent, et une distribution LaTeX.
+Prérequis : [Node.js](https://nodejs.org/) 20 ou plus récent. LaTeX (TinyTeX) peut s’installer depuis l’app.
 
 ```bash
 git clone https://github.com/ruxdl/latex-studio.git
@@ -151,7 +154,8 @@ Copie `.env.example` en `.env.local` pour :
 
 ```
 electron-main.js      Fenêtre de bureau, démarre le serveur local
-server.js             Express + Socket.io : projets, images, .bib, compilation pdflatex, proxy OpenAI
+server.js             Express + Socket.io : projets, images, .bib, compilation latexmk/TinyTeX, proxy OpenAI
+resources/            Liste des packages TeX installés avec TinyTeX
 src/
 ├── index.html        Interface (barre latérale, éditeur, aperçu PDF)
 ├── css/style.css     Design system (tokens clair/sombre)
