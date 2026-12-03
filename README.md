@@ -26,10 +26,10 @@
 
 - **Aperçu PDF en direct** : recompilation automatique deux secondes après ta dernière frappe, ou tout de suite avec <kbd>⌘</kbd><kbd>↵</kbd>.
 - **LaTeX léger** : TinyTeX s’installe en un clic et les packages manquants se téléchargent tout seuls.
-- **Bibliothèque de snippets** : tableaux, figures, équations, listes, code… à configurer puis glisser dans l’éditeur.
+- **Bibliothèque de blocs** : tableau collé depuis Excel, équations, figures, circuits, chimie, graphiques de mesures, encadrés… Clique pour régler ou glisse dans le code ; les packages nécessaires sont ajoutés tout seuls au préambule.
 - **Modèles** : rapport scientifique, article, lettre, CV, calendrier.
-- **Images et bibliographie** : ajoute des images au projet, crée et édite tes fichiers `.bib` (BibTeX et Biber détectés automatiquement).
-- **Assistant IA** (<kbd>⌘</kbd><kbd>K</kbd>) : corrige, reformule, traduit ou génère du LaTeX à partir d’une phrase. Il modifie la sélection ou insère au curseur, et tu valides avant que quoi que ce soit change.
+- **Images et bibliographie par document** : chaque document a ses propres images et fichiers `.bib` (BibTeX et Biber détectés automatiquement).
+- **Assistant IA** (<kbd>⌘</kbd><kbd>K</kbd>), avec ta propre clé OpenAI, sans abonnement : corrige, reformule, traduit ou génère du LaTeX à partir d’une phrase. Il modifie la sélection ou insère au curseur, et tu valides avant que quoi que ce soit change.
 - **Erreurs lisibles** : clique sur une erreur pour aller à la ligne concernée.
 - **Clair / sombre** : suit le thème de ton système.
 - **100 % local** : pas de compte, pas de serveur distant. Tes documents restent sur ton disque.
@@ -86,15 +86,13 @@ Tu as déjà **MacTeX**, **TeX Live** ou **MiKTeX** ? Ils sont détectés automa
 
 ## Connecter ChatGPT (OpenAI)
 
-L’assistant IA passe par **ton** compte OpenAI. Tu ne paies que ce que tu utilises : avec le modèle par défaut (`gpt-4o-mini`), corriger ou générer un paragraphe coûte une fraction de centime.
+L’assistant IA passe par **ta** clé API OpenAI. Pas besoin d’abonnement ChatGPT Plus.
 
-1. Connecte-toi sur [platform.openai.com](https://platform.openai.com/).
-   > ⚠️ C’est différent de l’abonnement ChatGPT Plus : l’API se paie à part, à l’usage.
-2. Ajoute un peu de crédit dans [Billing](https://platform.openai.com/settings/organization/billing/overview) (5 $ suffisent largement pour commencer).
-3. Crée une clé dans [API keys](https://platform.openai.com/api-keys) (elle commence par `sk-`).
-4. Dans LaTeX Studio, ouvre **Réglages → Assistant IA**, colle la clé et clique sur **Enregistrer**. L’app vérifie la clé auprès d’OpenAI avant de l’enregistrer.
+1. Connecte-toi sur [platform.openai.com](https://platform.openai.com/) avec ton compte OpenAI (le même que pour ChatGPT).
+2. Crée une clé dans [API keys](https://platform.openai.com/api-keys) (elle commence par `sk-`).
+3. Dans LaTeX Studio, ouvre **Réglages → Assistant IA**, colle la clé et clique sur **Enregistrer**. L’app vérifie la clé auprès d’OpenAI avant de l’enregistrer.
 
-Tu peux aussi changer de modèle (`gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4.1`…) dans les réglages.
+Tu peux changer de modèle dans les réglages (`gpt-4o-mini` par défaut, `gpt-4.1-mini`, `gpt-4.1`…). Si l’assistant affiche « quota dépassé », regarde l’onglet [Usage](https://platform.openai.com/usage) de ton compte.
 
 ### Où va ma clé ?
 
@@ -163,14 +161,14 @@ src/
     ├── app.js        Éditeur CodeMirror 6, projets, images, bibliographie
     ├── onboarding.js Fenêtre de bienvenue + réglages (clé OpenAI, LaTeX)
     ├── ai-assist.js  Assistant IA
-    ├── library.js    Snippets + glisser-déposer
-    ├── snippets.json Définition des snippets
+    ├── library.js    Panneau des blocs + glisser-déposer
+    ├── blocks/       Bibliothèque de blocs (définitions, générateurs, préambule)
     └── templates.js  Modèles de documents
 ```
 
-### Ajouter un snippet
+### Ajouter un bloc
 
-Ajoute un objet dans la bonne catégorie de `src/js/snippets.json`, puis son générateur de code dans `generateSnippetCode()` (`src/js/library.js`).
+Ajoute sa définition (nom, réglages, packages requis) dans `src/js/blocks/data.ts`, puis son générateur de code dans `src/js/blocks/extra.ts` (`EXTRA_GENERATORS`).
 
 ## Sécurité
 

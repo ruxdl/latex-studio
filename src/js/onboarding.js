@@ -262,7 +262,7 @@ export async function openWelcome() {
       <p class="lead">LaTeX Studio est un éditeur qui tourne entièrement sur ton ordinateur. Trois petites étapes et c’est parti.</p>
       <div class="rr-features">
         <div class="rr-feature"><span class="ic-wrap">${ICONS.live}</span><div><strong>Aperçu en direct</strong><span>Le PDF se recompile tout seul pendant que tu écris.</span></div></div>
-        <div class="rr-feature"><span class="ic-wrap">${ICONS.blocks}</span><div><strong>Snippets et modèles</strong><span>Tableaux, figures, équations : glisse-dépose dans l’éditeur.</span></div></div>
+        <div class="rr-feature"><span class="ic-wrap">${ICONS.blocks}</span><div><strong>Blocs et modèles</strong><span>Tableaux, figures, circuits, équations : glisse-dépose, les packages s’ajoutent seuls.</span></div></div>
         <div class="rr-feature"><span class="ic-wrap">${ICONS.spark}</span><div><strong>Assistant IA</strong><span>Corrige, reformule ou génère du LaTeX avec ta propre clé OpenAI.</span></div></div>
         <div class="rr-feature"><span class="ic-wrap">${ICONS.shield}</span><div><strong>Tes fichiers restent chez toi</strong><span>Pas de compte, pas de cloud.</span></div></div>
       </div>`,
@@ -274,10 +274,9 @@ export async function openWelcome() {
     () => `
       <div class="eyebrow">Étape 2 · Assistant IA <span style="text-transform:none;letter-spacing:0">(facultatif)</span></div>
       <h2>Connecte ta clé OpenAI</h2>
-      <p class="lead">L’assistant utilise ton compte OpenAI : tu ne paies que ce que tu consommes (quelques centimes par mois en usage normal).</p>
+      <p class="lead">Une simple clé API OpenAI suffit, pas besoin d’abonnement ChatGPT Plus.</p>
       <ol class="rr-ol">
         <li><span>Connecte-toi sur <a href="https://platform.openai.com/" target="_blank" rel="noopener">platform.openai.com</a>.</span></li>
-        <li><span>Ajoute un peu de crédit dans <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener">Billing</a> (5 $ suffisent largement).</span></li>
         <li><span>Crée une clé dans <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">API keys</a> et colle-la ci-dessous.</span></li>
       </ol>
       ${keyFormHtml(settings)}`,
@@ -290,7 +289,7 @@ export async function openWelcome() {
         <div><span>Assistant IA</span><kbd>${mod} K</kbd></div>
         <div><span>Afficher / masquer la barre latérale</span><kbd>${mod} B</kbd></div>
         <div><span>Rechercher dans le document</span><kbd>${mod} F</kbd></div>
-        <div><span>Insérer un snippet</span><kbd>glisser-déposer</kbd></div>
+        <div><span>Insérer un bloc</span><kbd>glisser-déposer</kbd></div>
       </div>`,
   ];
 

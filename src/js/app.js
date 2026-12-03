@@ -13,7 +13,7 @@ import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } 
 import { stex } from '@codemirror/legacy-modes/mode/stex';
 import { io } from 'socket.io-client';
 
-import { initLibrary } from './library.js';
+import { initLibrary, placeBlock, BLOCK_MIME } from './library.js';
 import { TEMPLATES } from './templates.js';
 import { initAIAssistance } from './ai-assist.js';
 import { initOnboarding, isOnboardingOpen, onOnboardingDone, openSettings } from './onboarding.js';
@@ -29,7 +29,7 @@ let projects = [];
 function init() {
   socket = io();
   createEditor();
-  initLibrary(getEditorInsertFunction());
+  initLibrary();
   setupSocketEvents();
   setupUIEvents();
   setupKeyboardShortcuts();
@@ -164,6 +164,57 @@ export function getEditorContent() {
   return editorView ? editorView.state.doc.toString() : '';
 }
 
+// Insère un bloc : lignes de préambule avant \begin{document}, code au curseur (ou à `at`).
+// Renvoie true si le bloc a dû être déplacé dans le corps du document.
+export function applyBlockInsertion(preambleLines, body, at) {
+  if (!editorView) return false;
+  const doc = editorView.state.doc.toString();
+  const begin = doc.indexOf('\\begin{document}');
+  const changes = [];
+  let moved = false;
+  if (preambleLines.length) {
+    changes.push({ from: begin >= 0 ? begin : 0, insert: preambleLines.join('\n') + '\n\n' });
+  }
+  let pos = null;
+  if (body != null) {
+    pos = at ?? editorView.state.selection.main.head;
+    const bodyStart = begin >= 0 ? begin + '\\begin{document}'.length : 0;
+    const end = doc.lastIndexOf('\\end{document}');
+    if (begin >= 0 && (pos < bodyStart || (end >= 0 && pos > end))) {
+      pos = end >= 0 ? end : doc.length;
+      moved = true;
+    }
+    const before = pos > 0 && doc[pos - 1] !== '\n' ? '\n' : '';
+    changes.push({ from: pos, insert: before + body.replace(/^\n+/, '') + '\n' });
+  }
+  if (!changes.length) return false;
+  const cs = editorView.state.changes(changes);
+  editorView.dispatch({
+    changes: cs,
+    selection: pos != null ? { anchor: cs.mapPos(pos, 1) } : undefined,
+    scrollIntoView: true,
+  });
+  editorView.focus();
+  return moved;
+}
+
+export function toast(message) { showToast(message); }
+
+// Images et bibliographie sont propres à chaque document : on recharge en changeant de document
+function refreshDocumentPanels() {
+  if (typeof closeBibEditor === 'function' && currentBibFile) {
+    currentBibFile = null;
+    document.getElementById('bib-editor-section').style.display = 'none';
+  }
+  const active = document.querySelector('.tab-btn.active')?.dataset.tab;
+  if (active === 'images') loadImagesList();
+  else if (active === 'bib') loadBibList();
+  else {
+    document.getElementById('images-list').innerHTML = '<p class="empty">Chargement…</p>';
+    document.getElementById('bib-list').innerHTML = '<p class="empty bib-empty-msg">Aucun fichier .bib</p>';
+  }
+}
+
 export function insertPackagesInPreamble(linesToAdd) {
   if (!editorView) return;
   const doc = editorView.state.doc.toString();
@@ -203,7 +254,9 @@ function setupSocketEvents() {
 
   socket.on('document-loaded', (data) => {
     if (editorView && data.content !== undefined) {
+      const switched = data.projectId && data.projectId !== currentProjectId;
       if (data.projectId) currentProjectId = data.projectId;
+      if (switched) refreshDocumentPanels();
       
       // Mise à jour visuelle du nom et de la liste
       updateProjectName();
@@ -574,7 +627,7 @@ function setupDragDrop() {
   const dropOverlay = document.getElementById('drop-zone-overlay');
 
   editorPanel.addEventListener('dragover', (e) => {
-    if (e.dataTransfer.types.includes('text/snippet-id')) {
+    if (e.dataTransfer.types.includes(BLOCK_MIME)) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
       dropOverlay.classList.add('visible');
@@ -582,26 +635,22 @@ function setupDragDrop() {
   });
 
   editorPanel.addEventListener('dragleave', (e) => {
-    if (!editorPanel.contains(e.relatedTarget)) {
-      dropOverlay.classList.remove('visible');
-    }
+    if (!editorPanel.contains(e.relatedTarget)) dropOverlay.classList.remove('visible');
   });
 
+  // Le bloc est inséré à l'endroit du dépôt
   editorPanel.addEventListener('drop', (e) => {
-    e.preventDefault();
+    const raw = e.dataTransfer.getData(BLOCK_MIME);
     dropOverlay.classList.remove('visible');
-    const snippetCode = e.dataTransfer.getData('text/snippet-code');
-    if (snippetCode && editorView) {
-      const cursor = editorView.state.selection.main.head;
-      editorView.dispatch({
-        changes: { from: cursor, insert: snippetCode },
-        selection: { anchor: cursor + snippetCode.length },
-      });
-      editorView.focus();
-      showToast('Snippet déposé !');
-      onDocumentChanged(editorView.state.doc.toString());
-    }
-  });
+    if (!raw || !editorView) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const { id, cfg } = JSON.parse(raw);
+      const at = editorView.posAtCoords({ x: e.clientX, y: e.clientY });
+      placeBlock(id, cfg, at ?? undefined);
+    } catch {}
+  }, true);
 }
 
 // ---- Keyboard Shortcuts ----
@@ -642,7 +691,7 @@ export function openModal(title, bodyHtml, onInsert, isSimple = false) {
   } else {
     previewBtn.style.display = 'flex';
     insertBtn.textContent = 'Insérer';
-    insertBtn.classList.remove('btn-primary');
+    insertBtn.classList.add('btn-primary');
   }
 
   const newPreviewBtn = previewBtn.cloneNode(true);

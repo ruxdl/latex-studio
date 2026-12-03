@@ -263,6 +263,7 @@ if (SUPABASE_URL && SUPABASE_KEY) {
 }
 const USE_SUPABASE = !!supabase;
 const BUCKET = 'project-images';
+const cloudKey = (projectId, filename) => `${projectId}/${filename}`;
 
 // =============================================
 // HELPERS
@@ -679,8 +680,8 @@ app.post('/api/projects/:projectId/images', express.raw({ type: () => true, limi
     let cloudUrl = null;
     if (USE_SUPABASE) {
       const { error } = await supabase.storage.from(BUCKET)
-        .upload(filename, fileBuffer, { contentType: req.headers['content-type'] || 'image/png', upsert: true });
-      if (!error) cloudUrl = supabase.storage.from(BUCKET).getPublicUrl(filename).data.publicUrl;
+        .upload(cloudKey(projectId, filename), fileBuffer, { contentType: req.headers['content-type'] || 'image/png', upsert: true });
+      if (!error) cloudUrl = supabase.storage.from(BUCKET).getPublicUrl(cloudKey(projectId, filename)).data.publicUrl;
       else log(`Synchro cloud image échouée : ${error.message}`);
     }
 
@@ -693,7 +694,8 @@ app.post('/api/projects/:projectId/images', express.raw({ type: () => true, limi
 async function pullFromCloud(projectId, extensionRegex) {
   if (!USE_SUPABASE) return;
   const projDir = getProjectDir(projectId);
-  for (const loc of ['', projectId]) {
+  // Chaque document a son propre dossier dans le bucket : images et .bib ne sont pas partagés
+  for (const loc of [projectId]) {
     const { data, error } = await supabase.storage.from(BUCKET).list(loc, { limit: 200 });
     if (error || !data) continue;
     for (const file of data) {
@@ -724,7 +726,7 @@ app.delete('/api/projects/:projectId/images/:filename', async (req, res) => {
   if (!filename) return res.status(400).json({ error: 'Nom invalide' });
   try {
     fs.rmSync(path.join(getProjectDir(req.params.projectId), filename), { force: true });
-    if (USE_SUPABASE) await supabase.storage.from(BUCKET).remove([filename, `${req.params.projectId}/${filename}`]);
+    if (USE_SUPABASE) await supabase.storage.from(BUCKET).remove([cloudKey(req.params.projectId, filename)]);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -740,7 +742,7 @@ app.put('/api/projects/:projectId/images/:oldName', async (req, res) => {
     const oldPath = path.join(projDir, oldName);
     if (fs.existsSync(oldPath)) fs.renameSync(oldPath, path.join(projDir, newName));
     if (USE_SUPABASE) {
-      const { error } = await supabase.storage.from(BUCKET).move(oldName, newName);
+      const { error } = await supabase.storage.from(BUCKET).move(cloudKey(req.params.projectId, oldName), cloudKey(req.params.projectId, newName));
       if (error) log(`Cloud move : ${error.message}`);
     }
     res.json({ success: true, newName });
@@ -826,7 +828,7 @@ app.post('/api/projects/:projectId/bib', async (req, res) => {
     const body = content || DEFAULT_BIB(filename);
     fs.writeFileSync(filePath, body, 'utf-8');
     if (USE_SUPABASE) {
-      await supabase.storage.from(BUCKET).upload(filename, body, { contentType: 'text/plain;charset=utf-8', upsert: true });
+      await supabase.storage.from(BUCKET).upload(cloudKey(req.params.projectId, filename), body, { contentType: 'text/plain;charset=utf-8', upsert: true });
     }
     res.json({ success: true, filename });
   } catch (e) {
@@ -852,9 +854,9 @@ app.put('/api/projects/:projectId/bib/:filename', async (req, res) => {
       fs.renameSync(filePath, newPath);
       if (content !== undefined) fs.writeFileSync(newPath, content, 'utf-8');
       if (USE_SUPABASE) {
-        await supabase.storage.from(BUCKET).move(filename, target);
+        await supabase.storage.from(BUCKET).move(cloudKey(req.params.projectId, filename), cloudKey(req.params.projectId, target));
         if (content !== undefined) {
-          await supabase.storage.from(BUCKET).upload(target, content, { contentType: 'text/plain;charset=utf-8', upsert: true });
+          await supabase.storage.from(BUCKET).upload(cloudKey(req.params.projectId, target), content, { contentType: 'text/plain;charset=utf-8', upsert: true });
         }
       }
       return res.json({ success: true, filename: target });
@@ -863,7 +865,7 @@ app.put('/api/projects/:projectId/bib/:filename', async (req, res) => {
     if (content !== undefined) {
       fs.writeFileSync(filePath, content, 'utf-8');
       if (USE_SUPABASE) {
-        await supabase.storage.from(BUCKET).upload(filename, content, { contentType: 'text/plain;charset=utf-8', upsert: true });
+        await supabase.storage.from(BUCKET).upload(cloudKey(req.params.projectId, filename), content, { contentType: 'text/plain;charset=utf-8', upsert: true });
       }
     }
     res.json({ success: true, filename });
@@ -877,7 +879,7 @@ app.delete('/api/projects/:projectId/bib/:filename', async (req, res) => {
   if (!filename) return res.status(400).json({ error: 'Fichier .bib requis' });
   try {
     fs.rmSync(path.join(getProjectDir(req.params.projectId), filename), { force: true });
-    if (USE_SUPABASE) await supabase.storage.from(BUCKET).remove([filename]);
+    if (USE_SUPABASE) await supabase.storage.from(BUCKET).remove([cloudKey(req.params.projectId, filename)]);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: e.message });

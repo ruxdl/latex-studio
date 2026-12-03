@@ -269,10 +269,10 @@ kbd {
 .category-icon { font-size: 13px; width: 18px; text-align: center; filter: grayscale(1); opacity: .75; }
 .category-name { flex: 1; font-size: 13.5px; }
 .category-count { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.category-chevron { font-size: 8px; color: var(--text-3); transition: transform .15s; }
+.category-chevron { width: 13px; height: 13px; color: var(--text-3); transition: transform .15s; }
 .category-header.open .category-chevron { transform: rotate(90deg); }
 
-.category-items { display: none; padding: 2px 0 6px 18px; }
+.category-items { display: none; padding: 2px 0 6px 14px; }
 .category-items.open { display: block; }
 
 .snippet-item {
@@ -1011,3 +1011,8 @@ input[type="checkbox"]:checked::after {
   font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text-3);
   white-space: pre-wrap; word-break: break-all;
 }
+
+.library-tip { font-size: 11.5px; color: var(--text-3); padding: 10px 8px 4px; }
+.modal-desc { font-size: 13px; color: var(--text-3); margin: -8px 0 14px; }
+.form-textarea { resize: vertical; min-height: 84px; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+.form-color-input code { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
