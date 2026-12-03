@@ -1,21 +1,52 @@
-MIT License
+LaTeX Studio — Licence d'utilisation
+Copyright (c) 2026 ruxdl. Tous droits réservés, sauf ce qui est accordé ci-dessous.
 
-Copyright (c) 2026 ruxdl
+Le code source de LaTeX Studio est public pour que chacun puisse l'utiliser et
+l'adapter à ses besoins. En échange, seule la version officielle est distribuée.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. CE QUE TU PEUX FAIRE, GRATUITEMENT
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+   a. Utiliser l'app, pour un usage personnel, scolaire ou professionnel.
+   b. Lire le code source, le copier sur ton ordinateur et le modifier comme tu
+      veux : ajouter, retirer ou réécrire n'importe quelle partie, à la main ou
+      avec l'aide de Claude, ChatGPT ou de tout autre outil, IA comprise.
+   c. Compiler et utiliser ta version modifiée pour ton propre usage.
+   d. Partager la version officielle, non modifiée, à condition de renvoyer vers
+      le dépôt d'origine : https://github.com/ruxdl/latex-studio
+   e. Proposer tes modifications au projet (issue ou pull request). Créer un
+      fork sur GitHub est autorisé dans ce seul but.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. CE QUE TU NE PEUX PAS FAIRE sans l'accord écrit de l'auteur
+
+   a. Publier, distribuer, partager, vendre ou mettre à disposition une version
+      modifiée de l'app, que ce soit sous forme de code source, d'installeur ou
+      d'application compilée, gratuitement ou non. Cela inclut les releases,
+      installeurs ou pages de téléchargement publiés depuis un fork.
+   b. Publier une app dérivée de LaTeX Studio sous un autre nom.
+   c. Retirer ou modifier cette licence et la mention de copyright.
+
+3. CONTRIBUTIONS
+
+   Les modifications que tu proposes au projet (pull requests, correctifs) sont
+   accordées sous cette même licence, et l'auteur peut les intégrer à la
+   version officielle.
+
+4. COMPOSANTS TIERS
+
+   Les bibliothèques utilisées par l'app (Electron, CodeMirror, Express,
+   Socket.io…) restent soumises à leurs propres licences. TinyTeX et TeX Live,
+   que l'app peut installer, ne font pas partie de LaTeX Studio.
+
+5. AUCUNE GARANTIE
+
+   Le logiciel est fourni « tel quel », sans garantie d'aucune sorte. L'auteur
+   ne peut être tenu responsable d'aucun dommage lié à son utilisation.
+
+---------------------------------------------------------------------------
+English summary (the French text above prevails):
+You may use LaTeX Studio for free, and freely read, modify and build the code
+for your own use, by hand or with any AI tool. You may share the official,
+unmodified app with a link to the original repository, and propose changes
+through pull requests. You may NOT publish, distribute or sell a modified
+version (source, installer or build), or a derived app under another name,
+without the author's written permission. No warranty.

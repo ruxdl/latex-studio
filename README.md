@@ -13,7 +13,7 @@
   <a href="https://github.com/ruxdl/latex-studio/releases/latest"><b>Télécharger</b></a> ·
   <a href="#premier-lancement">Premier lancement</a> ·
   <a href="#connecter-chatgpt-openai">Connecter ChatGPT</a> ·
-  <a href="#lancer-depuis-le-code">Développement</a>
+  <a href="#personnaliser-lapp-avec-claude-ou-une-autre-ia">Personnaliser avec une IA</a>
 </p>
 
 <p align="center">
@@ -170,6 +170,27 @@ src/
 
 Ajoute sa définition (nom, réglages, packages requis) dans `src/js/blocks/data.ts`, puis son générateur de code dans `src/js/blocks/extra.ts` (`EXTRA_GENERATORS`).
 
+## Personnaliser l’app, avec Claude ou une autre IA
+
+LaTeX Studio est fait pour être modifié : tu peux tout changer pour toi, les couleurs, les blocs, les modèles, le prompt de l’assistant, ou ajouter des fonctionnalités entières. Pas besoin de savoir coder : une IA peut faire les modifications à ta place.
+
+1. Récupère le code et installe-le :
+   ```bash
+   git clone https://github.com/ruxdl/latex-studio.git
+   cd latex-studio
+   npm install
+   ```
+2. Ouvre le dossier avec ton assistant ([Claude Code](https://claude.com/claude-code), Cursor, Codex…) et décris ce que tu veux, par exemple :
+   - « Ajoute un bloc pour un schéma de mécanique avec un ressort »
+   - « Mets un accent bleu au lieu du noir »
+   - « Ajoute un modèle de compte rendu de TP »
+   - « Fais que l’assistant réponde en anglais »
+
+   Le fichier [AGENTS.md](AGENTS.md) explique l’architecture aux IA : elles savent où modifier quoi.
+3. Essaie le résultat avec `npm run dev`, puis fabrique ta propre app avec `npm run dist:mac` (ou `dist:win`, `dist:linux`).
+
+**Une seule règle** : ta version modifiée est pour toi. Tu ne peux pas la publier ni la distribuer, ni le code ni l’app (voir la [licence](LICENSE)). Si ton amélioration peut servir à tout le monde, propose-la au projet avec une *pull request* : elle pourra rejoindre la version officielle.
+
 ## Sécurité
 
 - Le serveur n’écoute que sur `127.0.0.1` (jamais sur le réseau).
@@ -178,4 +199,10 @@ Ajoute sa définition (nom, réglages, packages requis) dans `src/js/blocks/data
 
 ## Licence
 
-[MIT](LICENSE) : fais-en ce que tu veux.
+Voir [LICENSE](LICENSE). En résumé :
+
+- ✅ utiliser l’app gratuitement, pour toi, tes études ou ton travail ;
+- ✅ modifier tout le code comme tu veux, à la main ou avec n’importe quelle IA, et utiliser ta version ;
+- ✅ partager l’app officielle, non modifiée, avec un lien vers ce dépôt ;
+- ✅ proposer tes modifications au projet (pull request) ;
+- ❌ publier ou distribuer une version modifiée (code, installeur, release depuis un fork), ou une app dérivée sous un autre nom, sans accord.

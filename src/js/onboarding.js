@@ -376,7 +376,7 @@ export async function openSettings({ focusKey = false } = {}) {
         <div id="rr-latex-block">${latexBlockHtml(health)}</div>
 
         <div class="rr-section-title">À propos</div>
-        <p style="font-size:13px">LaTeX Studio ${esc(health.version || '')} · open source · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a></p>
+        <p style="font-size:13px">LaTeX Studio ${esc(health.version || '')} · modifiable à ta guise · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a></p>
       </div>
       <div class="rr-dialog-foot" style="justify-content:flex-end">
         <button class="btn-primary" data-close>Terminé</button>
